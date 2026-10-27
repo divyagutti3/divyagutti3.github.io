@@ -1,0 +1,141 @@
+---
+title: "Assignment 3: ACS via tidycensus"
+author: "Divya Gutti"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+## Overview
+
+This analysis uses 2024 American Community Survey 5-year estimates to examine median home values and homeownership rates across Texas counties.
+
+## Setup
+
+```{r}
+library(tidycensus)
+library(tigris)
+library(sf)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(readr)
+library(scales)
+
+options(tigris_use_cache = TRUE)
+```
+
+## Data
+
+The analysis uses three ACS variables:
+
+- `B25003_002`: Owner-occupied housing units
+- `B25003_001`: Total occupied housing units
+- `B25077_001`: Median home value
+
+```{r}
+state_abbr <- "TX"
+geo_level <- "county"
+year_acs <- 2024
+survey <- "acs5"
+
+my_vars <- c(
+  owner = "B25003_002",
+  tenure_total = "B25003_001",
+  home_value = "B25077_001"
+)
+
+acs_wide <- get_acs(
+  geography = geo_level,
+  variables = my_vars,
+  state = state_abbr,
+  year = year_acs,
+  survey = survey,
+  geometry = TRUE,
+  output = "wide"
+)
+
+acs_wide <- acs_wide |>
+  mutate(
+    homeownership_rate = ownerE / tenure_totalE,
+    homeownership_moe = moe_prop(
+      ownerE,
+      tenure_totalE,
+      ownerM,
+      tenure_totalM
+    )
+  )
+```
+
+## Median Home Value by County
+
+```{r}
+#| fig-width: 10
+#| fig-height: 7
+
+ggplot(acs_wide) +
+  geom_sf(
+    aes(fill = home_valueE),
+    color = "white",
+    linewidth = 0.1
+  ) +
+  scale_fill_viridis_c(
+    name = "Median home value",
+    labels = scales::dollar,
+    na.value = "grey80"
+  ) +
+  labs(
+    title = "Median Home Value by County in Texas",
+    subtitle = "ACS 2024 5-Year Estimates",
+    caption = "Source: U.S. Census Bureau, American Community Survey via tidycensus\nGray counties indicate missing ACS estimates."
+  ) +
+  theme_void()
+```
+
+The map shows substantial variation in median home values across Texas counties. Higher values are concentrated in several metropolitan and fast-growing areas, while many rural counties have lower estimated median home values. Gray counties indicate areas where an estimate was not available in the data used for this map.
+
+## Homeownership Rates
+
+```{r}
+top10 <- acs_wide |>
+  st_drop_geometry() |>
+  arrange(desc(homeownership_rate)) |>
+  transmute(
+    Group = "Highest 10",
+    County = NAME,
+    `Homeownership rate (%)` = round(homeownership_rate * 100, 1),
+    `MOE (%)` = round(homeownership_moe * 100, 1)
+  ) |>
+  slice_head(n = 10)
+
+bottom10 <- acs_wide |>
+  st_drop_geometry() |>
+  arrange(homeownership_rate) |>
+  transmute(
+    Group = "Lowest 10",
+    County = NAME,
+    `Homeownership rate (%)` = round(homeownership_rate * 100, 1),
+    `MOE (%)` = round(homeownership_moe * 100, 1)
+  ) |>
+  slice_head(n = 10)
+
+homeownership_table <- bind_rows(top10, bottom10)
+
+knitr::kable(
+  homeownership_table,
+  caption = "Texas Counties with the Highest and Lowest Homeownership Rates"
+)
+```
+
+## Uncertainty Note
+
+Terrell County has an estimated homeownership rate of 89.4% with a margin of error of ±6.9 percentage points, giving an interval of approximately 82.5% to 96.3%. Jeff Davis County has an estimated homeownership rate of 88.0% with a margin of error of ±4.9 percentage points, giving an interval of approximately 83.1% to 92.9%.
+
+Because these intervals overlap, Terrell County's higher point estimate should not be treated as proof that its true homeownership rate is higher than Jeff Davis County's. The ranking therefore needs to be interpreted cautiously.
+
+## Methods Note
+
+This analysis uses 2024 ACS 5-year estimates for counties in Texas. Counties were selected because they allow comparison across the state while still showing local differences. Median home value, measured using ACS variable B25077_001, is displayed on the map. Homeownership is measured as the percentage of occupied housing units that are owner occupied. The rate was calculated using owner-occupied housing units from B25003_002 divided by total occupied housing units from B25003_001.
+
+Margins of error were retained because ACS values are estimates based on samples rather than complete counts. The margin of error for the homeownership rate was calculated using `moe_prop()`. Some counties, especially counties with small populations, have large margins of error. As a result, counties with similar estimates can have overlapping intervals, meaning their exact rankings should be interpreted cautiously.
