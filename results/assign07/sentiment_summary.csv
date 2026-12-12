@@ -1,0 +1,19 @@
+channel_title,period,dictionary_label,n,percentage
+BBC News,after,negative,206,35.15
+BBC News,after,neither,216,36.86
+BBC News,after,positive,164,27.99
+BBC News,before,negative,213,37.9
+BBC News,before,neither,196,34.88
+BBC News,before,positive,153,27.22
+Fox News,after,negative,273,45.5
+Fox News,after,neither,191,31.83
+Fox News,after,positive,136,22.67
+Fox News,before,negative,180,37.82
+Fox News,before,neither,173,36.34
+Fox News,before,positive,123,25.84
+NBC News,after,negative,70,11.95
+NBC News,after,neither,224,38.23
+NBC News,after,positive,292,49.83
+NBC News,before,negative,177,30.1
+NBC News,before,neither,253,43.03
+NBC News,before,positive,158,26.87

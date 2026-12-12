@@ -1,0 +1,221 @@
+---
+title: "Assignment 7: YouTube API and the US Midterm Elections"
+author: "Divya Gutti"
+format: html
+execute:
+  echo: true
+  warning: false
+  message: false
+  cache: false
+---
+
+## Collection and research design
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(quanteda)
+library(quanteda.textstats)
+library(knitr)
+set.seed(6302)
+res <- "results/assign07"
+read_result <- function(n) read_csv(file.path(res, paste0(n, ".csv")), show_col_types = FALSE)
+show <- function(n) kable(read_result(n), digits = 2)
+```
+
+I examined comments on the 2026 US midterm elections from NBC News (national broadcast), Fox News (cable news), and BBC News (international broadcast). The unit of analysis is an individual comment, including replies. Both periods were collected retrospectively on December 11, 2026 (December 12 UTC), not through separate contemporaneous snapshots. The pre-election video window was September 1 through October 27; the post-election window began November 4. The search ended at 03:26:53 UTC on December 12. For the analytical corpus, comments on pre-election videos had to precede November 3, and comments on post-election videos had to be dated November 4 or later.
+
+### Quota plan and realized usage
+
+```{r}
+show("quota_plan")
+```
+
+The initial plan allowed eight search calls and 4,003 data units. The final `yt_get_quota_usage()` output reported eight search calls and 427 data units, including interrupted and repeated calls during troubleshooting. Upload retrieval used the channel uploads route; the page-by-page method stopped after reaching a date earlier than September 1 for Fox and BBC. NBC's original 6,000-video cache was retained.
+
+### Search results and channel dominance
+
+```{r}
+show("search_log")
+show("search_overlap")
+read_result("channel_dominance") |>
+  group_by(period, ordering) |>
+  slice_max(n, n = 5, with_ties = FALSE) |>
+  ungroup() |> kable()
+```
+
+Each search returned 100 rows, although the API estimated one million results per query. The estimate is not an enumerated population. Relevance and view-count searches shared 40 unique videos before the election and 38 afterward. CNN appeared in 33 of the 100 unique pre-election view-count results, compared with 18 of 97 unique relevance results. Eleven duplicate rows occurred across the four lists. Search IDs were deduplicated before comparison; video statistics were retrieved for the title-filtered upload candidates, not every search-only video.
+
+### Channel uploads and title screening
+
+```{r}
+show("upload_coverage")
+show("route_comparison")
+```
+
+Channel retrieval produced 13,800 uploads, requiring 120 pages for NBC, 111 for Fox and 45 for BBC. The broad pattern `midterm|election|senate|house race|ballot` retained 620 videos; only nine appeared in the search results. The remaining 611 are matches missed by these particular ranked lists, not necessarily relevant election videos. Four initially selected videos were replaced following title-based relevance screening. The final sample contains two videos per channel and period, selected using view counts and relevance judgments.
+
+```{r}
+#| label: title-audit
+#| echo: false
+p <- "data/youtube/title_review_suggested.csv"
+if (file.exists(p)) {
+  audit <- read_csv(p, show_col_types = FALSE)
+  title_validation <- audit |> mutate(assessment = suggested_label) |>
+    count(channel_title, title_match, assessment)
+  write_csv(title_validation, file.path(res, "title_validation.csv"))
+} else {
+  title_validation <- read_result("title_validation")
+}
+kable(title_validation)
+```
+
+The preliminary AI-assisted audit of 20 retained and 20 rejected titles per channel found 43 relevant retained titles out of 60 and one relevant rejected title. BBC had the most false positives, reflecting the broad international-election vocabulary. These annotations require independent human verification; titles alone cannot establish the full content of a video.
+
+## Comment collection and engagement
+
+```{r}
+show("collection_summary")
+show("comment_coverage")
+read_result("collection_log") |> count(channel_title, status) |> kable()
+show("reply_summary")
+show("like_summary")
+show("author_summary")
+```
+
+```{r}
+#| fig-cap: "Retrieved comments as a percentage of the reported count per video."
+read_result("comment_coverage") |>
+  group_by(channel_title, period) |> mutate(video = row_number()) |> ungroup() |>
+  ggplot(aes(factor(video), retrieval_pct, fill = period)) +
+  geom_col(position = "dodge") + facet_wrap(~channel_title) +
+  labs(x = "Video within period", y = "Retrieved (%)", fill = "Period") + theme_minimal()
+```
+
+All 12 final requests succeeded, yielding 3,587 unique comment IDs. Of these, 189 fell outside the analytical windows, leaving 3,398 comments. There were 46 repeated texts beyond their first occurrences in the full collection; these were retained because different IDs can contain identical text. Coverage ranged from 4.91% to 100%. Caps, unavailable or moderated comments, replies and changing reported totals may explain differences; their individual contributions cannot be identified. No selected video had disabled comments. Replies accounted for 260 of 1,626 pre-election comments and 138 of 1,772 post-election comments. The top 34 comments received 3,053 of 6,241 likes (48.9%). The most active 291 of 2,901 identifiable accounts contributed 22.8% of analytical comments. Neither accounts nor comments represent a probability sample of voters.
+
+## Text analysis
+
+```{r}
+#| label: corpus-analysis
+#| include: false
+raw_path <- "data/youtube/comments.rds"
+if (file.exists(raw_path)) {
+  a <- readRDS(raw_path) |> filter(period %in% c("before", "after")) |>
+    mutate(clean_text = str_remove_all(replace_na(text_original, ""), "https?://\\S+|www\\.\\S+"),
+           clean_text = str_remove_all(clean_text, "@[\\p{L}\\p{N}_-]+"))
+  corp <- corpus(a |> select(clean_text, channel_title, video_id, is_reply, like_count, date, period), text_field = "clean_text")
+  toks <- tokens(corp, remove_punct = TRUE, remove_symbols = TRUE, remove_url = TRUE) |> tokens_tolower()
+  patterns <- c("house majority", "senate race", "early voting", "mail in", "election fraud", "democratic party", "republican party")
+  compounded <- tokens_compound(toks, pattern = phrase(patterns))
+  freq <- textstat_frequency(dfm(compounded)) |> as_tibble()
+  phrases <- tibble(feature = str_replace_all(patterns, " ", "_")) |>
+    left_join(select(freq, feature, frequency), by = "feature") |> mutate(frequency = replace_na(frequency, 0))
+  write_csv(phrases, file.path(res, "phrase_counts.csv"))
+  mat <- compounded |> tokens_remove(stopwords("en")) |>
+    tokens_remove("^[0-9]+$", valuetype = "regex") |> dfm() |> dfm_trim(min_termfreq = 5)
+  cm <- dfm_group(mat, groups = docvars(mat, "channel_title"))
+  ck <- map_dfr(c("BBC News", "Fox News", "NBC News"), function(ch) {
+    textstat_keyness(cm, target = ch) |> as_tibble() |> slice_head(n = 15) |> mutate(channel = ch)
+  })
+  pm <- dfm_group(mat, groups = docvars(mat, "period"))
+  pk <- textstat_keyness(pm, target = "after") |> as_tibble()
+  pk <- bind_rows(slice_head(pk, n = 15) |> mutate(direction = "After"), slice_tail(pk, n = 15) |> mutate(direction = "Before"))
+  write_csv(ck, file.path(res, "channel_keyness.csv"))
+  write_csv(pk, file.path(res, "period_keyness.csv"))
+  write_csv(textstat_frequency(mat, n = 20), file.path(res, "top_terms.csv"))
+}
+```
+
+The corpus uses comment-level documents with channel, video, reply status, likes, date and period as document variables. URLs and mentions were removed, and tokens were lowercased with punctuation and symbol removal requested. Some emoji survived tokenization and were retained in keyness. Stopwords and standalone numbers were removed for keyness, with a minimum total feature frequency of five. Sentiment used tokens before stopword removal.
+
+### KWIC and phrase features
+
+```{r}
+show("kwic_counts")
+```
+
+```{r}
+#| echo: false
+p <- "data/youtube/kwic_review_suggested.csv"
+if (file.exists(p)) {
+  kv <- read_csv(p, show_col_types = FALSE) |> count(search_pattern, assessment = suggested_label)
+  write_csv(kv, file.path(res, "kwic_validation.csv"))
+} else { kv <- read_result("kwic_validation") }
+kable(kv |> pivot_wider(names_from = assessment, values_from = n, values_fill = 0))
+```
+
+Twenty contexts per pattern were sampled. The preliminary AI-assisted review classified 42 as process, 39 as grievance, 14 as party and five as candidate references. Voting and ballot terms generally described processes; Trump references often expressed grievances. The two additional phrases, democratic party and republican party, appeared in the sampled contexts. References to fraud are language used by commenters, not verified evidence of fraud.
+
+```{r}
+show("phrase_counts")
+```
+
+### Keyness
+
+```{r}
+#| fig-cap: "Distinctive features for each channel compared with the other two (signed chi-square keyness)."
+read_result("channel_keyness") |> group_by(channel) |> slice_max(chi2, n = 8, with_ties = FALSE) |> ungroup() |>
+  ggplot(aes(chi2, reorder(feature, chi2), fill = channel)) + geom_col(show.legend = FALSE) +
+  facet_wrap(~channel, scales = "free_y") + labs(x = "Keyness", y = NULL) + theme_minimal()
+```
+
+```{r}
+#| fig-cap: "Distinctive terms before and after the election. Negative values favor before; positive values favor after."
+read_result("period_keyness") |> group_by(direction) |> slice_max(abs(chi2), n = 8, with_ties = FALSE) |> ungroup() |>
+  ggplot(aes(chi2, reorder(feature, chi2), fill = direction)) + geom_col() +
+  labs(x = "Signed chi-square keyness", y = NULL, fill = "Period") + theme_minimal()
+```
+
+BBC's distinctive vocabulary includes world and UK; Fox emphasizes Vance and Wiles, while NBC emphasizes Steve Kornacki and polling. Before-election terms include vote, blue and polls; afterward, presenter names and reactions become more prominent. These contrasts describe sampled discussions and may be driven by video topics, not necessarily stable audience characteristics or changes caused by the election.
+
+### Sentiment and validation
+
+```{r}
+#| fig-cap: "Dictionary sentiment by channel and video/comment period."
+read_result("sentiment_summary") |>
+  ggplot(aes(period, percentage, fill = dictionary_label)) + geom_col() +
+  facet_wrap(~channel_title) + scale_fill_manual(values = c(negative = "#B85C5C", neither = "#A1A1AA", positive = "#52796F")) +
+  labs(x = NULL, y = "Comments (%)", fill = "Dictionary label") + theme_minimal()
+```
+
+```{r}
+show("sentiment_summary")
+show("sentiment_agreement")
+read_result("sentiment_confusion") |> pivot_wider(names_from = dictionary_label, values_from = n, values_fill = 0) |> kable()
+```
+
+The LSD2015 dictionary was applied with `dfm_lookup()`; negated-positive counts contribute to negative scores and negated-negative counts to positive scores. Equal scores were labeled neither. NBC's positive share rose from 26.9% to 49.8%, while Fox's negative share rose from 37.8% to 45.5%. A randomly sampled 40-comment AI-assisted contextual review agreed with the dictionary in 24 cases (60%). Eight contextually negative comments were labeled neither, and three were labeled positive by the dictionary. Sarcasm, implicit criticism and mixed sentiment are plausible reasons for disagreement. This is not independent human validation, which remains outstanding.
+
+## Comparison with Assignment 6
+
+| Source | Producer and intended audience | Selection and recollection | Supported claim |
+|---|---|---|---|
+| Biden–Xi 2021 tweets | Platform users addressing followers and other users | Historical supplied corpus; query and platform access determine coverage; identical recollection is uncertain | Language of sampled tweets, not public opinion |
+| Presidential documents mentioning Xi | Government officials addressing domestic and international audiences | GovInfo search and document inclusion rules; official records are relatively stable, though retrieval may change | Official government communication, not citizens' beliefs |
+| 2026 YouTube comments | Self-selected commenters addressing channels and other viewers | Ranked search, upload filter, selected videos, moderation, caps and retrospective retrieval; identical recollection is unlikely | Language and engagement of retrieved comments, not voters or entire channel audiences |
+
+Freelon (2018) highlights how platform access constrains computational research. In this collection, search and channel routes yielded substantially different sets of videos, and concentrated authorship and likes further limit the interpretation of frequency. The central finding is therefore about the data-generating process rather than the political preferences of the public.
+
+## Data note and reproducibility
+
+Source: YouTube Data API v3 via `tuber` 3.0.0 and `httr2` 1.3.0, using an API key stored outside the repository. Collection followed the assignment's API-only method and quota plan, without scraping. The exact search term was `US midterm election`; both relevance and viewCount orderings were used. The original collection cap was 300 comments per video. The collection was retrospective, and video topics, availability, moderation and ranked access may affect coverage. Delete all raw API data and private review files in `data/youtube/` by January 10, 2027. The rendered report uses aggregate results and does not expose comments, author names, commenter channel IDs or credentials. Recollection may yield different results. AI assisted with coding, code preparation and drafting; independent human verification of the manual audits remains outstanding. The original collection script produces the initial sample; the revised selection is recorded in the screening log and final manifests.
+
+### Collection documentation
+
+- [Quota plan](results/assign07/quota_plan.csv)
+- [Quota usage](results/assign07/quota_usage.txt)
+- [Search log](results/assign07/search_log.csv)
+- [Final collection log](results/assign07/collection_log.csv)
+- [Initial collection log](results/assign07/collection_log_initial.csv)
+- [Video screening log](results/assign07/video_screening.csv)
+- [Before manifest](results/assign07/manifest_before.json)
+- [After manifest](results/assign07/manifest_after.json)
+
+## References
+
+- Freelon, D. (2018). Computational research in the post-API age. *Political Communication, 35*(4), 665–668.
+- [tuber documentation](https://gojiplus.github.io/tuber/).
+- [YouTube Data API quota costs](https://developers.google.com/youtube/v3/determine_quota_cost).
+- [YouTube API Developer Policies](https://developers.google.com/youtube/terms/developer-policies), sections III.E.4 and III.E.6.

@@ -1,0 +1,5 @@
+period,ordering,search_term,published_after,published_before,total_reported,returned,duplicate_ids,unique_videos
+before,relevance,US midterm election,2026-09-01T00:00:00Z,2026-10-28T00:00:00Z,1000000,100,3,97
+before,viewCount,US midterm election,2026-09-01T00:00:00Z,2026-10-28T00:00:00Z,1000000,100,0,100
+after,relevance,US midterm election,2026-11-04T00:00:00Z,2026-12-12T03:26:53Z,1000000,100,0,100
+after,viewCount,US midterm election,2026-11-04T00:00:00Z,2026-12-12T03:26:53Z,1000000,100,8,92

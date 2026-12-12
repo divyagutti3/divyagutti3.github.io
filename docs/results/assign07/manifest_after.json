@@ -1,0 +1,27 @@
+{
+  "source": "YouTube Data API v3 via tuber",
+  "tuber_version": "3.0.0",
+  "collection_design": "Retrospective collection",
+  "collected_at": "2026-12-12 03:43:01 UTC",
+  "delete_by": "2027-01-10",
+  "period": "after",
+  "search_term": "US midterm election",
+  "published_after": "2026-11-04T00:00:00Z",
+  "published_before": "2026-12-12T03:26:53Z",
+  "orderings": [
+    "relevance",
+    "viewCount"
+  ],
+  "channels": [
+    "NBC News",
+    "Fox News",
+    "BBC News"
+  ],
+  "title_filter": "midterm|election|senate|house race|ballot",
+  "video_selection": "Two videos per channel per period, initially ranked by view count, with manual screening for direct US midterm election relevance.",
+  "max_comments_per_video": 300,
+  "video_ids": ["Pp5HAuHIUTs", "rVYnYzeY-9A", "YLHno5zZ4xc", "cTX4gcXStxQ", "b043z24ErQk", "NOZL0wdrJJI"],
+  "received_comments": "NA",
+  "analytical_comments": 1772,
+  "retention": "Delete temporary API data within 30 days"
+}

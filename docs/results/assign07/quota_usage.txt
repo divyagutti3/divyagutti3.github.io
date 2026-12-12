@@ -1,0 +1,16 @@
+         bucket quota_used quota_limit quota_remaining
+1          data        194       10000            9806
+2        search          8         100              92
+3 video_uploads          0         100             100
+  reset_time requests_last_minute
+1 2026-12-12                    0
+2 2026-12-12                    0
+3 2026-12-12                    0
+         bucket quota_used quota_limit quota_remaining
+1          data        427       10000            9573
+2        search          8         100              92
+3 video_uploads          0         100             100
+  reset_time requests_last_minute
+1 2026-12-12                   19
+2 2026-12-12                   19
+3 2026-12-12                   19

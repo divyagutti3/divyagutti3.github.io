@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Divya Gutti">
+
+<title>Assignment 7: YouTube API and the US Midterm Elections – Divya Gutti</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-529c26969d27a2a2473a4b9f3bafd9fb.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Divya Gutti</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./research.html"> 
+<span class="menu-text">Research</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./teaching.html"> 
+<span class="menu-text">Teaching</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./cv.html"> 
+<span class="menu-text">CV</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-assignments" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Assignments</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-assignments">    
+        <li>
+    <a class="dropdown-item" href="./assignment01.html">
+ <span class="dropdown-text">Assignment 1</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./assignment02.html">
+ <span class="dropdown-text">Assignment 2</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./assignment03.html">
+ <span class="dropdown-text">Assignment 3</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./assign04.html">
+ <span class="dropdown-text">Assignment 4</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./assign05.html">
+ <span class="dropdown-text">Assignment 5</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./assign06.html">
+ <span class="dropdown-text">Assignment 6</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/divyagutti3"> <i class="bi bi-github" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="mailto:divya.gutti@utdallas.edu"> <i class="bi bi-envelope" role="img">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#collection-and-research-design" id="toc-collection-and-research-design" class="nav-link active" data-scroll-target="#collection-and-research-design">Collection and research design</a>
+  <ul class="collapse">
+  <li><a href="#quota-plan-and-realized-usage" id="toc-quota-plan-and-realized-usage" class="nav-link" data-scroll-target="#quota-plan-and-realized-usage">Quota plan and realized usage</a></li>
+  <li><a href="#search-results-and-channel-dominance" id="toc-search-results-and-channel-dominance" class="nav-link" data-scroll-target="#search-results-and-channel-dominance">Search results and channel dominance</a></li>
+  <li><a href="#channel-uploads-and-title-screening" id="toc-channel-uploads-and-title-screening" class="nav-link" data-scroll-target="#channel-uploads-and-title-screening">Channel uploads and title screening</a></li>
+  </ul></li>
+  <li><a href="#comment-collection-and-engagement" id="toc-comment-collection-and-engagement" class="nav-link" data-scroll-target="#comment-collection-and-engagement">Comment collection and engagement</a></li>
+  <li><a href="#text-analysis" id="toc-text-analysis" class="nav-link" data-scroll-target="#text-analysis">Text analysis</a>
+  <ul class="collapse">
+  <li><a href="#kwic-and-phrase-features" id="toc-kwic-and-phrase-features" class="nav-link" data-scroll-target="#kwic-and-phrase-features">KWIC and phrase features</a></li>
+  <li><a href="#keyness" id="toc-keyness" class="nav-link" data-scroll-target="#keyness">Keyness</a></li>
+  <li><a href="#sentiment-and-validation" id="toc-sentiment-and-validation" class="nav-link" data-scroll-target="#sentiment-and-validation">Sentiment and validation</a></li>
+  </ul></li>
+  <li><a href="#comparison-with-assignment-6" id="toc-comparison-with-assignment-6" class="nav-link" data-scroll-target="#comparison-with-assignment-6">Comparison with Assignment 6</a></li>
+  <li><a href="#data-note-and-reproducibility" id="toc-data-note-and-reproducibility" class="nav-link" data-scroll-target="#data-note-and-reproducibility">Data note and reproducibility</a>
+  <ul class="collapse">
+  <li><a href="#collection-documentation" id="toc-collection-documentation" class="nav-link" data-scroll-target="#collection-documentation">Collection documentation</a></li>
+  </ul></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Assignment 7: YouTube API and the US Midterm Elections</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Divya Gutti </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="collection-and-research-design" class="level2">
+<h2 class="anchored" data-anchor-id="collection-and-research-design">Collection and research design</h2>
+<p>I examined comments on the 2026 US midterm elections from NBC News (national broadcast), Fox News (cable news), and BBC News (international broadcast). The unit of analysis is an individual comment, including replies. Both periods were collected retrospectively on December 11, 2026 (December 12 UTC), not through separate contemporaneous snapshots. The pre-election video window was September 1 through October 27; the post-election window began November 4. The search ended at 03:26:53 UTC on December 12. For the analytical corpus, comments on pre-election videos had to precede November 3, and comments on post-election videos had to be dated November 4 or later.</p>
+<section id="quota-plan-and-realized-usage" class="level3">
+<h3 class="anchored" data-anchor-id="quota-plan-and-realized-usage">Quota plan and realized usage</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"quota_plan"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">operation</th>
+<th style="text-align: right;">search_calls</th>
+<th style="text-align: right;">data_units_allowance</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Before relevance</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Before view count</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">After relevance</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">After view count</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Channel details</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Channel uploads (original plan)</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">360</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Video statistics</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">40</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Comments and replies</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3600</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The initial plan allowed eight search calls and 4,003 data units. The final <code>yt_get_quota_usage()</code> output reported eight search calls and 427 data units, including interrupted and repeated calls during troubleshooting. Upload retrieval used the channel uploads route; the page-by-page method stopped after reaching a date earlier than September 1 for Fox and BBC. NBC’s original 6,000-video cache was retained.</p>
+</section>
+<section id="search-results-and-channel-dominance" class="level3">
+<h3 class="anchored" data-anchor-id="search-results-and-channel-dominance">Search results and channel dominance</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"search_log"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 5%">
+<col style="width: 8%">
+<col style="width: 16%">
+<col style="width: 12%">
+<col style="width: 16%">
+<col style="width: 12%">
+<col style="width: 7%">
+<col style="width: 11%">
+<col style="width: 11%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">period</th>
+<th style="text-align: left;">ordering</th>
+<th style="text-align: left;">search_term</th>
+<th style="text-align: left;">published_after</th>
+<th style="text-align: left;">published_before</th>
+<th style="text-align: right;">total_reported</th>
+<th style="text-align: right;">returned</th>
+<th style="text-align: right;">duplicate_ids</th>
+<th style="text-align: right;">unique_videos</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">US midterm election</td>
+<td style="text-align: left;">2026-09-01</td>
+<td style="text-align: left;">2026-10-28 00:00:00</td>
+<td style="text-align: right;">1e+06</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">97</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">US midterm election</td>
+<td style="text-align: left;">2026-09-01</td>
+<td style="text-align: left;">2026-10-28 00:00:00</td>
+<td style="text-align: right;">1e+06</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">US midterm election</td>
+<td style="text-align: left;">2026-11-04</td>
+<td style="text-align: left;">2026-12-12 03:26:53</td>
+<td style="text-align: right;">1e+06</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">100</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">US midterm election</td>
+<td style="text-align: left;">2026-11-04</td>
+<td style="text-align: left;">2026-12-12 03:26:53</td>
+<td style="text-align: right;">1e+06</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">92</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"search_overlap"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">period</th>
+<th style="text-align: right;">overlap</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">before</td>
+<td style="text-align: right;">40</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">after</td>
+<td style="text-align: right;">38</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_result</span>(<span class="st">"channel_dominance"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(period, ordering) <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">slice_max</span>(n, <span class="at">n =</span> <span class="dv">5</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">|&gt;</span> <span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">period</th>
+<th style="text-align: left;">ordering</th>
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: right;">n</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">CNN</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">FRANCE 24 English</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">DW News</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">The Daily Show</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">ABC News</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">CNN</td>
+<td style="text-align: right;">24</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">MS NOW</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">The Daily Show</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">Jimmy Kimmel Live</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">CNN</td>
+<td style="text-align: right;">18</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">Election Predictions Official</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">Let’s Talk Elections</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">FRANCE 24 English</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">relevance</td>
+<td style="text-align: left;">DW News</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">CNN</td>
+<td style="text-align: right;">33</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">Al Jazeera English</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">MS NOW</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">CBS News</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">viewCount</td>
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: right;">3</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Each search returned 100 rows, although the API estimated one million results per query. The estimate is not an enumerated population. Relevance and view-count searches shared 40 unique videos before the election and 38 afterward. CNN appeared in 33 of the 100 unique pre-election view-count results, compared with 18 of 97 unique relevance results. Eleven duplicate rows occurred across the four lists. Search IDs were deduplicated before comparison; video statistics were retrieved for the title-filtered upload candidates, not every search-only video.</p>
+</section>
+<section id="channel-uploads-and-title-screening" class="level3">
+<h3 class="anchored" data-anchor-id="channel-uploads-and-title-screening">Channel uploads and title screening</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"upload_coverage"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 18%">
+<col style="width: 15%">
+<col style="width: 13%">
+<col style="width: 17%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: right;">videos_retrieved</th>
+<th style="text-align: left;">earliest_date</th>
+<th style="text-align: left;">latest_date</th>
+<th style="text-align: right;">estimated_pages</th>
+<th style="text-align: left;">reached_september</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: right;">2250</td>
+<td style="text-align: left;">2026-08-30</td>
+<td style="text-align: left;">2026-12-11</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: right;">5550</td>
+<td style="text-align: left;">2026-08-31</td>
+<td style="text-align: left;">2026-12-12</td>
+<td style="text-align: right;">111</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: right;">6000</td>
+<td style="text-align: left;">2026-08-17</td>
+<td style="text-align: left;">2026-12-12</td>
+<td style="text-align: right;">120</td>
+<td style="text-align: left;">TRUE</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"route_comparison"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 10%">
+<col style="width: 24%">
+<col style="width: 21%">
+<col style="width: 24%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: left;">period</th>
+<th style="text-align: right;">matching_uploads</th>
+<th style="text-align: right;">also_in_search</th>
+<th style="text-align: right;">missed_by_search</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">50</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: right;">56</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">55</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">98</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: right;">106</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">106</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: right;">157</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">155</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: right;">150</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">147</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Channel retrieval produced 13,800 uploads, requiring 120 pages for NBC, 111 for Fox and 45 for BBC. The broad pattern <code>midterm|election|senate|house race|ballot</code> retained 620 videos; only nine appeared in the search results. The remaining 611 are matches missed by these particular ranked lists, not necessarily relevant election videos. Four initially selected videos were replaced following title-based relevance screening. The final sample contains two videos per channel and period, selected using view counts and relevance judgments.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: left;">title_match</th>
+<th style="text-align: left;">assessment</th>
+<th style="text-align: right;">n</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">yes</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">yes</td>
+<td style="text-align: right;">18</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">FALSE</td>
+<td style="text-align: left;">yes</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">no</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">TRUE</td>
+<td style="text-align: left;">yes</td>
+<td style="text-align: right;">16</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The preliminary AI-assisted audit of 20 retained and 20 rejected titles per channel found 43 relevant retained titles out of 60 and one relevant rejected title. BBC had the most false positives, reflecting the broad international-election vocabulary. These annotations require independent human verification; titles alone cannot establish the full content of a video.</p>
+</section>
+</section>
+<section id="comment-collection-and-engagement" class="level2">
+<h2 class="anchored" data-anchor-id="comment-collection-and-engagement">Comment collection and engagement</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"collection_summary"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 13%">
+<col style="width: 16%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 16%">
+<col style="width: 8%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">selected_videos</th>
+<th style="text-align: right;">collected_comments</th>
+<th style="text-align: right;">duplicate_comment_ids</th>
+<th style="text-align: right;">before_comments</th>
+<th style="text-align: right;">after_comments</th>
+<th style="text-align: right;">outside_window</th>
+<th style="text-align: right;">exact_duplicate_texts</th>
+<th style="text-align: left;">delete_by</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">3587</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1626</td>
+<td style="text-align: right;">1772</td>
+<td style="text-align: right;">189</td>
+<td style="text-align: right;">46</td>
+<td style="text-align: left;">2027-01-10</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"comment_coverage"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: left;">period</th>
+<th style="text-align: left;">status</th>
+<th style="text-align: right;">comment_count</th>
+<th style="text-align: right;">received</th>
+<th style="text-align: right;">retrieval_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">661</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">45.39</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">597</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">50.25</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">791</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">37.93</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">287</td>
+<td style="text-align: right;">287</td>
+<td style="text-align: right;">100.00</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">3500</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">8.57</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">6104</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">4.91</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">3145</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">9.54</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">360</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">83.33</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">545</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">55.05</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">605</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">49.59</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">656</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">45.73</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">613</td>
+<td style="text-align: right;">300</td>
+<td style="text-align: right;">48.94</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_result</span>(<span class="st">"collection_log"</span>) <span class="sc">|&gt;</span> <span class="fu">count</span>(channel_title, status) <span class="sc">|&gt;</span> <span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: left;">status</th>
+<th style="text-align: right;">n</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">ok</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"reply_summary"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: left;">period</th>
+<th style="text-align: right;">comments</th>
+<th style="text-align: right;">replies</th>
+<th style="text-align: right;">reply_pct</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: right;">586</td>
+<td style="text-align: right;">71</td>
+<td style="text-align: right;">12.12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: right;">562</td>
+<td style="text-align: right;">94</td>
+<td style="text-align: right;">16.73</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: right;">600</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">4.00</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: right;">476</td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">18.49</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: right;">586</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">7.34</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: right;">588</td>
+<td style="text-align: right;">78</td>
+<td style="text-align: right;">13.27</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"like_summary"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 19%">
+<col style="width: 16%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">comments</th>
+<th style="text-align: right;">top_one_pct_n</th>
+<th style="text-align: right;">total_likes</th>
+<th style="text-align: right;">top_one_pct_likes</th>
+<th style="text-align: right;">top_one_pct_share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">3398</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">6241</td>
+<td style="text-align: right;">3053</td>
+<td style="text-align: right;">48.92</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"author_summary"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 15%">
+<col style="width: 20%">
+<col style="width: 22%">
+<col style="width: 24%">
+<col style="width: 18%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">unique_authors</th>
+<th style="text-align: right;">top_ten_pct_authors</th>
+<th style="text-align: right;">identifiable_comments</th>
+<th style="text-align: right;">missing_author_comments</th>
+<th style="text-align: right;">top_ten_pct_share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2901</td>
+<td style="text-align: right;">291</td>
+<td style="text-align: right;">3398</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">22.78</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_result</span>(<span class="st">"comment_coverage"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(channel_title, period) <span class="sc">|&gt;</span> <span class="fu">mutate</span>(<span class="at">video =</span> <span class="fu">row_number</span>()) <span class="sc">|&gt;</span> <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="fu">factor</span>(video), retrieval_pct, <span class="at">fill =</span> period)) <span class="sc">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="st">"dodge"</span>) <span class="sc">+</span> <span class="fu">facet_wrap</span>(<span class="sc">~</span>channel_title) <span class="sc">+</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Video within period"</span>, <span class="at">y =</span> <span class="st">"Retrieved (%)"</span>, <span class="at">fill =</span> <span class="st">"Period"</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assign07_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Retrieved comments as a percentage of the reported count per video.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>All 12 final requests succeeded, yielding 3,587 unique comment IDs. Of these, 189 fell outside the analytical windows, leaving 3,398 comments. There were 46 repeated texts beyond their first occurrences in the full collection; these were retained because different IDs can contain identical text. Coverage ranged from 4.91% to 100%. Caps, unavailable or moderated comments, replies and changing reported totals may explain differences; their individual contributions cannot be identified. No selected video had disabled comments. Replies accounted for 260 of 1,626 pre-election comments and 138 of 1,772 post-election comments. The top 34 comments received 3,053 of 6,241 likes (48.9%). The most active 291 of 2,901 identifiable accounts contributed 22.8% of analytical comments. Neither accounts nor comments represent a probability sample of voters.</p>
+</section>
+<section id="text-analysis" class="level2">
+<h2 class="anchored" data-anchor-id="text-analysis">Text analysis</h2>
+<p>The corpus uses comment-level documents with channel, video, reply status, likes, date and period as document variables. URLs and mentions were removed, and tokens were lowercased with punctuation and symbol removal requested. Some emoji survived tokenization and were retained in keyness. Stopwords and standalone numbers were removed for keyness, with a minimum total feature frequency of five. Sentiment used tokens before stopword removal.</p>
+<section id="kwic-and-phrase-features" class="level3">
+<h3 class="anchored" data-anchor-id="kwic-and-phrase-features">KWIC and phrase features</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"kwic_counts"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">search_pattern</th>
+<th style="text-align: right;">occurrences</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ballot*</td>
+<td style="text-align: right;">59</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">democrat*</td>
+<td style="text-align: right;">355</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">republican*</td>
+<td style="text-align: right;">326</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trump</td>
+<td style="text-align: right;">815</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">vote*</td>
+<td style="text-align: right;">650</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">search_pattern</th>
+<th style="text-align: right;">candidate</th>
+<th style="text-align: right;">grievance</th>
+<th style="text-align: right;">process</th>
+<th style="text-align: right;">party</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ballot*</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">democrat*</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">republican*</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">trump</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">vote*</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Twenty contexts per pattern were sampled. The preliminary AI-assisted review classified 42 as process, 39 as grievance, 14 as party and five as candidate references. Voting and ballot terms generally described processes; Trump references often expressed grievances. The two additional phrases, democratic party and republican party, appeared in the sampled contexts. References to fraud are language used by commenters, not verified evidence of fraud.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"phrase_counts"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">feature</th>
+<th style="text-align: right;">frequency</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">house_majority</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">senate_race</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">early_voting</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">mail_in</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">election_fraud</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">democratic_party</td>
+<td style="text-align: right;">21</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">republican_party</td>
+<td style="text-align: right;">27</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="keyness" class="level3">
+<h3 class="anchored" data-anchor-id="keyness">Keyness</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_result</span>(<span class="st">"channel_keyness"</span>) <span class="sc">|&gt;</span> <span class="fu">group_by</span>(channel) <span class="sc">|&gt;</span> <span class="fu">slice_max</span>(chi2, <span class="at">n =</span> <span class="dv">8</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span> <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(chi2, <span class="fu">reorder</span>(feature, chi2), <span class="at">fill =</span> channel)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="at">show.legend =</span> <span class="cn">FALSE</span>) <span class="sc">+</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>channel, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Keyness"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assign07_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Distinctive features for each channel compared with the other two (signed chi-square keyness).</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_result</span>(<span class="st">"period_keyness"</span>) <span class="sc">|&gt;</span> <span class="fu">group_by</span>(direction) <span class="sc">|&gt;</span> <span class="fu">slice_max</span>(<span class="fu">abs</span>(chi2), <span class="at">n =</span> <span class="dv">8</span>, <span class="at">with_ties =</span> <span class="cn">FALSE</span>) <span class="sc">|&gt;</span> <span class="fu">ungroup</span>() <span class="sc">|&gt;</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(chi2, <span class="fu">reorder</span>(feature, chi2), <span class="at">fill =</span> direction)) <span class="sc">+</span> <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Signed chi-square keyness"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">fill =</span> <span class="st">"Period"</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assign07_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Distinctive terms before and after the election. Negative values favor before; positive values favor after.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>BBC’s distinctive vocabulary includes world and UK; Fox emphasizes Vance and Wiles, while NBC emphasizes Steve Kornacki and polling. Before-election terms include vote, blue and polls; afterward, presenter names and reactions become more prominent. These contrasts describe sampled discussions and may be driven by video topics, not necessarily stable audience characteristics or changes caused by the election.</p>
+</section>
+<section id="sentiment-and-validation" class="level3">
+<h3 class="anchored" data-anchor-id="sentiment-and-validation">Sentiment and validation</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_result</span>(<span class="st">"sentiment_summary"</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(period, percentage, <span class="at">fill =</span> dictionary_label)) <span class="sc">+</span> <span class="fu">geom_col</span>() <span class="sc">+</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>channel_title) <span class="sc">+</span> <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">negative =</span> <span class="st">"#B85C5C"</span>, <span class="at">neither =</span> <span class="st">"#A1A1AA"</span>, <span class="at">positive =</span> <span class="st">"#52796F"</span>)) <span class="sc">+</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Comments (%)"</span>, <span class="at">fill =</span> <span class="st">"Dictionary label"</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assign07_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+<figcaption>Dictionary sentiment by channel and video/comment period.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"sentiment_summary"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">channel_title</th>
+<th style="text-align: left;">period</th>
+<th style="text-align: left;">dictionary_label</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">percentage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">negative</td>
+<td style="text-align: right;">206</td>
+<td style="text-align: right;">35.15</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">neither</td>
+<td style="text-align: right;">216</td>
+<td style="text-align: right;">36.86</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">positive</td>
+<td style="text-align: right;">164</td>
+<td style="text-align: right;">27.99</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">negative</td>
+<td style="text-align: right;">213</td>
+<td style="text-align: right;">37.90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">neither</td>
+<td style="text-align: right;">196</td>
+<td style="text-align: right;">34.88</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">positive</td>
+<td style="text-align: right;">153</td>
+<td style="text-align: right;">27.22</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">negative</td>
+<td style="text-align: right;">273</td>
+<td style="text-align: right;">45.50</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">neither</td>
+<td style="text-align: right;">191</td>
+<td style="text-align: right;">31.83</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">positive</td>
+<td style="text-align: right;">136</td>
+<td style="text-align: right;">22.67</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">negative</td>
+<td style="text-align: right;">180</td>
+<td style="text-align: right;">37.82</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">neither</td>
+<td style="text-align: right;">173</td>
+<td style="text-align: right;">36.34</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fox News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">positive</td>
+<td style="text-align: right;">123</td>
+<td style="text-align: right;">25.84</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">negative</td>
+<td style="text-align: right;">70</td>
+<td style="text-align: right;">11.95</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">neither</td>
+<td style="text-align: right;">224</td>
+<td style="text-align: right;">38.23</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">after</td>
+<td style="text-align: left;">positive</td>
+<td style="text-align: right;">292</td>
+<td style="text-align: right;">49.83</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">negative</td>
+<td style="text-align: right;">177</td>
+<td style="text-align: right;">30.10</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">neither</td>
+<td style="text-align: right;">253</td>
+<td style="text-align: right;">43.03</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">NBC News</td>
+<td style="text-align: left;">before</td>
+<td style="text-align: left;">positive</td>
+<td style="text-align: right;">158</td>
+<td style="text-align: right;">26.87</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">show</span>(<span class="st">"sentiment_agreement"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 11%">
+<col style="width: 13%">
+<col style="width: 17%">
+<col style="width: 17%">
+<col style="width: 39%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">reviewed</th>
+<th style="text-align: right;">agreements</th>
+<th style="text-align: right;">disagreements</th>
+<th style="text-align: right;">agreement_pct</th>
+<th style="text-align: left;">reviewer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: left;">AI-assisted preliminary coding</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">read_result</span>(<span class="st">"sentiment_confusion"</span>) <span class="sc">|&gt;</span> <span class="fu">pivot_wider</span>(<span class="at">names_from =</span> dictionary_label, <span class="at">values_from =</span> n, <span class="at">values_fill =</span> <span class="dv">0</span>) <span class="sc">|&gt;</span> <span class="fu">kable</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">reviewer_label</th>
+<th style="text-align: right;">negative</th>
+<th style="text-align: right;">neither</th>
+<th style="text-align: right;">positive</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">negative</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">neither</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">positive</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The LSD2015 dictionary was applied with <code>dfm_lookup()</code>; negated-positive counts contribute to negative scores and negated-negative counts to positive scores. Equal scores were labeled neither. NBC’s positive share rose from 26.9% to 49.8%, while Fox’s negative share rose from 37.8% to 45.5%. A randomly sampled 40-comment AI-assisted contextual review agreed with the dictionary in 24 cases (60%). Eight contextually negative comments were labeled neither, and three were labeled positive by the dictionary. Sarcasm, implicit criticism and mixed sentiment are plausible reasons for disagreement. This is not independent human validation, which remains outstanding.</p>
+</section>
+</section>
+<section id="comparison-with-assignment-6" class="level2">
+<h2 class="anchored" data-anchor-id="comparison-with-assignment-6">Comparison with Assignment 6</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Producer and intended audience</th>
+<th>Selection and recollection</th>
+<th>Supported claim</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Biden–Xi 2021 tweets</td>
+<td>Platform users addressing followers and other users</td>
+<td>Historical supplied corpus; query and platform access determine coverage; identical recollection is uncertain</td>
+<td>Language of sampled tweets, not public opinion</td>
+</tr>
+<tr class="even">
+<td>Presidential documents mentioning Xi</td>
+<td>Government officials addressing domestic and international audiences</td>
+<td>GovInfo search and document inclusion rules; official records are relatively stable, though retrieval may change</td>
+<td>Official government communication, not citizens’ beliefs</td>
+</tr>
+<tr class="odd">
+<td>2026 YouTube comments</td>
+<td>Self-selected commenters addressing channels and other viewers</td>
+<td>Ranked search, upload filter, selected videos, moderation, caps and retrospective retrieval; identical recollection is unlikely</td>
+<td>Language and engagement of retrieved comments, not voters or entire channel audiences</td>
+</tr>
+</tbody>
+</table>
+<p>Freelon (2018) highlights how platform access constrains computational research. In this collection, search and channel routes yielded substantially different sets of videos, and concentrated authorship and likes further limit the interpretation of frequency. The central finding is therefore about the data-generating process rather than the political preferences of the public.</p>
+</section>
+<section id="data-note-and-reproducibility" class="level2">
+<h2 class="anchored" data-anchor-id="data-note-and-reproducibility">Data note and reproducibility</h2>
+<p>Source: YouTube Data API v3 via <code>tuber</code> 3.0.0 and <code>httr2</code> 1.3.0, using an API key stored outside the repository. Collection followed the assignment’s API-only method and quota plan, without scraping. The exact search term was <code>US midterm election</code>; both relevance and viewCount orderings were used. The original collection cap was 300 comments per video. The collection was retrospective, and video topics, availability, moderation and ranked access may affect coverage. Delete all raw API data and private review files in <code>data/youtube/</code> by January 10, 2027. The rendered report uses aggregate results and does not expose comments, author names, commenter channel IDs or credentials. Recollection may yield different results. AI assisted with coding, code preparation and drafting; independent human verification of the manual audits remains outstanding. The original collection script produces the initial sample; the revised selection is recorded in the screening log and final manifests.</p>
+<section id="collection-documentation" class="level3">
+<h3 class="anchored" data-anchor-id="collection-documentation">Collection documentation</h3>
+<ul>
+<li><a href="results/assign07/quota_plan.csv">Quota plan</a></li>
+<li><a href="results/assign07/quota_usage.txt">Quota usage</a></li>
+<li><a href="results/assign07/search_log.csv">Search log</a></li>
+<li><a href="results/assign07/collection_log.csv">Final collection log</a></li>
+<li><a href="results/assign07/collection_log_initial.csv">Initial collection log</a></li>
+<li><a href="results/assign07/video_screening.csv">Video screening log</a></li>
+<li><a href="results/assign07/manifest_before.json">Before manifest</a></li>
+<li><a href="results/assign07/manifest_after.json">After manifest</a></li>
+</ul>
+</section>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li>Freelon, D. (2018). Computational research in the post-API age. <em>Political Communication, 35</em>(4), 665–668.</li>
+<li><a href="https://gojiplus.github.io/tuber/">tuber documentation</a>.</li>
+<li><a href="https://developers.google.com/youtube/v3/determine_quota_cost">YouTube Data API quota costs</a>.</li>
+<li><a href="https://developers.google.com/youtube/terms/developer-policies">YouTube API Developer Policies</a>, sections III.E.4 and III.E.6.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

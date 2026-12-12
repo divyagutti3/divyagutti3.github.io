@@ -1,0 +1,17 @@
+search_pattern,assessment,n
+ballot*,candidate,2
+ballot*,grievance,4
+ballot*,process,14
+democrat*,grievance,7
+democrat*,party,9
+democrat*,process,4
+republican*,candidate,1
+republican*,grievance,8
+republican*,party,4
+republican*,process,7
+trump,candidate,2
+trump,grievance,16
+trump,party,1
+trump,process,1
+vote*,grievance,4
+vote*,process,16

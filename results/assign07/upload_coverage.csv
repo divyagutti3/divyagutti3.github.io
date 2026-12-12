@@ -1,0 +1,4 @@
+channel_title,videos_retrieved,earliest_date,latest_date,estimated_pages,reached_september
+BBC News,2250,2026-08-30,2026-12-11,45,TRUE
+Fox News,5550,2026-08-31,2026-12-12,111,TRUE
+NBC News,6000,2026-08-17,2026-12-12,120,TRUE

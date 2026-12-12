@@ -1,0 +1,13 @@
+channel_title,period,status,comment_count,received,retrieval_pct
+BBC News,after,ok,661,300,45.39
+BBC News,after,ok,597,300,50.25
+BBC News,before,ok,791,300,37.93
+BBC News,before,ok,287,287,100
+Fox News,after,ok,3500,300,8.57
+Fox News,after,ok,6104,300,4.91
+Fox News,before,ok,3145,300,9.54
+Fox News,before,ok,360,300,83.33
+NBC News,after,ok,545,300,55.05
+NBC News,after,ok,605,300,49.59
+NBC News,before,ok,656,300,45.73
+NBC News,before,ok,613,300,48.94

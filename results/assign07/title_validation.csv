@@ -1,0 +1,11 @@
+channel_title,title_match,assessment,n
+BBC News,FALSE,no,20
+BBC News,TRUE,no,11
+BBC News,TRUE,yes,9
+Fox News,FALSE,no,20
+Fox News,TRUE,no,2
+Fox News,TRUE,yes,18
+NBC News,FALSE,no,19
+NBC News,FALSE,yes,1
+NBC News,TRUE,no,4
+NBC News,TRUE,yes,16
