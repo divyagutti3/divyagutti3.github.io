@@ -7,6 +7,4 @@ format: html
 title: "Research"
 ---
 
-I am currently developing my research interests in social data analytics, emerging technologies, and cybersecurity
-
-I am particularly interested in how institutions respond to new technological risks and how data can be used to study those responses
+I am currently developing my research interests in social data analytics and GIS. 
