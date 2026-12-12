@@ -1,0 +1,2 @@
+source,query,retrieved_at_utc,pages_requested,search_results,unique_packages,download_failures,retained_documents,excluded_documents
+GovInfo CPD,"collection:(CPD) AND ""Xi Jinping"" AND publishdate:range(2021-01-20,)",2026-12-12 03:09:19 UTC,6,417,417,0,270,147

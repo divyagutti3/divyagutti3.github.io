@@ -27,6 +27,8 @@ website:
             text: Assignment 4
           - href: assign05.qmd
             text: Assignment 5
+          - href: assign06.qmd
+            text: Assignment 6
     right:
       - icon: github
         href: https://github.com/divyagutti3
