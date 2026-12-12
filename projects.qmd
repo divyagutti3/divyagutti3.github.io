@@ -27,4 +27,5 @@ understanding teacher staffing shortages.
 
 ### Project Materials
 
-- [Research Paper (PDF)](https://divyagutti3.github.io/Camacho_Final_Report.pdf)
+- [Final Research Paper (PDF)](Camacho_Final_Report.pdf)
+- [Project Proposal Presentation (PDF)](Camacho_proposal_presentation.pdf)
