@@ -1,0 +1,2 @@
+threshold,links,tp,fp,fn,tn,precision,recall,f1,accuracy
+0.97,100,100,0,0,249900,1,1,1,1

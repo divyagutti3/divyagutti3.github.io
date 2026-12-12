@@ -31,6 +31,8 @@ website:
             text: Assignment 6
           - href: assign07.qmd
             text: Assignment 7
+          - href: assign_linkage.qmd
+            text: Assignment 8
     right:
       - icon: github
         href: https://github.com/divyagutti3

@@ -1,0 +1,147 @@
+---
+title: "Assignment 8: Record Linkage"
+author: "Divya Gutti"
+format: html
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Research question and method
+
+How accurately can two administrative files be linked to estimate the number of people appearing in both the Teacher Retirement System (TRS) and Texas Education Agency (TEA)? I use the workshop's fictional files of 500 records each, with 100 known matches among 250,000 possible pairs. The simulation uses seed 42 and introduces first-name abbreviations, surname typos, or one-day birth-date shifts among matched records. Names are standardized to lowercase, stripped of punctuation and extra whitespace, and dates are converted to Date objects.
+
+The deterministic stage applies three rules in order: exact full name and birth date; exact surname, first initial and birth date; and exact full name with birth date within one day. Remaining records receive a weighted similarity score. Name similarity is one minus the workshop's `stringdist` distance (`method = "jw"`, default parameters); birth-date similarity is 1 for exact agreement, 0.95 for a one-day difference, and zero otherwise. Greedy selection retains at most one link per record, prioritizing higher scores and breaking ties by record ID. This is not a globally optimal assignment.
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(knitr)
+result_dir <- "results/assign08"
+read_result <- function(name) {
+  read_csv(file.path(result_dir, paste0(name, ".csv")), show_col_types = FALSE)
+}
+show <- function(name) kable(read_result(name), digits = 5)
+```
+
+### Reading connections
+
+The Fellegi-Sunter framework estimates how likely an agreement pattern is among matches versus nonmatches, including evidence from disagreement, whereas the workshop uses a weighted average of similarities. A weighted average is not a calibrated match probability; probabilistic models can estimate latent match status under explicit assumptions about the comparison fields (Enamorado, Fifield, and Imai, 2019).
+
+A reliable unique identifier can establish a link directly without estimating similarity from names or dates. Without such an identifier, matching must account for uncertainty, duplicate values and recording errors; even an identifier requires quality checks before being treated as ground truth.
+
+## Corruption and validation
+
+```{r}
+#| label: tbl-corruption
+#| tbl-cap: "Linkage performance under the original weights and automatic threshold (> 0.95)."
+read_result("corruption_results") |>
+  select(corruption_rate, rule1, rule2, rule3, probabilistic,
+         links, tp, fp, fn, precision, recall, f1) |>
+  kable(digits = 4)
+```
+
+As corruption increased from 10% to 40%, exact-rule matches declined from 90 to 60. Looser deterministic rules recovered some of these records, but recall declined from 99% to 93%, while precision remained 100%. Recall changed most because imperfect fields prevented some genuine pairs from meeting the strict automatic threshold. These are single simulations per corruption rate, not estimates of average performance over repeated trials.
+
+### Full answer key
+
+```{r}
+show("answer_key_comparison")
+```
+
+Using the complete answer key rather than its first 100 rows changed recall and F1 by zero at every evaluated threshold because the key contains exactly 100 matches. In a larger evaluation, truncation could omit genuine matches and distort both metrics. A separate correction includes deterministic links in the threshold evaluation: at 0.85, combined recall reaches 100%, compared with 7% for the residual probabilistic stage alone. These stages have different roles, so the latter is not a measure of the whole pipeline.
+
+The original workshop's confusion matrix omitted true negatives outside the union of predicted and actual links. At baseline, 97 true positives, zero false positives and three false negatives imply 249,900 true negatives and 99.9988% accuracy over the full pair universe. Even predicting no links gives 99.96% accuracy, making precision and recall more informative.
+
+## Blocking and weights
+
+```{r}
+show("blocking_results")
+```
+
+Surname-initial blocking reduces 165,649 residual comparisons to 19,030, an 88.5% reduction. At the original threshold both approaches recover 97 true matches, and blocking excludes none of the seven remaining true pairs. However, a typo in the first letter could make a valid pair unreachable in another dataset. The final calibrated model uses unblocked comparisons, so the blocking and weighting experiments are evaluated separately.
+
+```{r}
+#| label: tbl-weights
+#| tbl-cap: "Smoothed agreement probabilities and normalized log-ratio weights."
+show("weights")
+show("weight_comparison")
+```
+
+For each field, I estimated exact-agreement probabilities among known matches (m) and nonmatches (u), using a half-count smoothing correction. I normalized log(m/u) to sum to one and applied these weights to partial similarities. Birth date receives approximately 64.4% of the weight, versus 17.6% for surname and 18.1% for first name. Exact birth-date agreement is much rarer among unrelated records in this simulation. At the original cutoff the revised weights recover three additional true pairs without adding false links. This is a supervised scoring approximation, not a full Fellegi-Sunter model.
+
+## Threshold calibration and review
+
+```{r}
+#| label: fig-threshold
+#| fig-cap: "Precision, recall and F1 for the combined linkage pipeline. Dashed line marks the chosen cutoff."
+thresholds <- read_result("threshold_results")
+chosen <- read_result("chosen_threshold")
+thresholds |>
+  select(threshold, precision, recall, f1) |>
+  pivot_longer(-threshold, names_to = "metric", values_to = "value") |>
+  ggplot(aes(threshold, value, color = metric, linetype = metric)) +
+  geom_line(linewidth = 0.9) + geom_point(size = 1.4) +
+  geom_vline(xintercept = chosen$threshold, linetype = "dashed") +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(x = "Match score threshold", y = "Performance", color = "Metric", linetype = "Metric") +
+  theme_minimal() + theme(legend.position = "bottom")
+```
+
+```{r}
+show("chosen_threshold")
+show("review_summary")
+```
+
+I prioritize precision because falsely merging administrative records may attach one person's information to another. Among thresholds with maximum precision and recall, I chose the highest, 0.97. Thresholds 0.91 through 0.97 all recover the 100 known matches without false links; at 0.98 recall falls to 97%. At 0.70, 30 false links would inflate the count. The review band spans 0.87 to below 0.97, excluding records already linked. Its five candidate pairs are all nonmatches. A reviewer should not accept them automatically. The band is a provisional policy for inspecting uncertain cases, not evidence that review will recover additional true matches.
+
+## Error diagnostics and downstream effects
+
+```{r}
+show("method_results")
+show("contribution")
+show("downstream_results")
+```
+
+Deterministic linkage recovers 93 true pairs, underestimating the overlapping population by seven people (7%). The residual probabilistic stage adds seven true pairs and no false pairs. Its recall of 7% uses all 100 true matches as the denominator; it recovers 100% of the seven matches remaining after deterministic linkage. Combined precision, recall and F1 are all 100% in this particular simulation. False positives increase estimated overlap, and false negatives decrease it; opposite errors can cancel in the total while still misidentifying people.
+
+```{r}
+errors <- read_result("error_examples")
+causes <- read_result("error_causes")
+if (nrow(errors) == 0) {
+  cat("No false positives or false negatives at the chosen threshold; no error examples exist to list.")
+} else {
+  kable(errors, digits = 4)
+  kable(causes)
+}
+```
+
+The requested ten examples per error type cannot be supplied at 0.97 because neither type occurs. The original weights at 0.95 miss three pairs, and the revised model at 0.99 misses seven, illustrating how stricter decisions can discard genuine matches. At 0.70, unrelated records can receive sufficiently high scores to be incorrectly linked. These are alternative-threshold outcomes, not errors at the selected threshold.
+
+## Limits and data note
+
+The answer key is reliable within this simulation because the first 100 TEA identities are deliberately copied from TRS before corruption. In real records, true identity is unobserved and even clerical labels can be wrong. The weights and threshold were estimated and evaluated on the same baseline data, so perfect in-sample performance is not evidence of generalization. Common names, inconsistent birth dates, transliteration and unequal recording quality may create different error rates across groups, potentially biasing comparisons of districts or teacher characteristics. The simulation's short name lists, restricted corruption mechanisms and absence of missing fields do not represent real Texas administrative files. Independent validation and subgroup checks would be needed before using the method operationally.
+
+**Data note:** Source: simulated TRS and TEA workshop records, seed 42, corruption rates 10%, 20% and 40%. No real administrative data were accessed. Method: sequential deterministic rules, weighted name and birth-date similarity, separate surname-initial blocking experiment, normalized log-ratio weights, cutoff 0.97 and review band 0.87–0.97 (upper endpoint excluded). Selection: 100 deliberately matched records and 400 unrelated records per file, with one simulated corruption mechanism per selected match. Only aggregate outputs are published. The original workshop and extension script reproduce the results when run in order. AI assisted with extension code, debugging and report drafting; the student ran the analysis locally. Independent checking of all generated code against documentation is still required.
+
+## Reproducibility code
+
+The following extension is the code used to produce the aggregate CSV files. It requires the original workshop to run first. The code is displayed, not executed again during rendering.
+
+```{r}
+#| echo: false
+#| results: asis
+if (file.exists("assignment08_analysis.R")) {
+  cat("```r\n", paste(readLines("assignment08_analysis.R", warn = FALSE), collapse = "\n"), "\n```\n", sep = "")
+} else {
+  cat("The extension script must be placed in the project root for its code to be displayed.")
+}
+```
+
+## References
+
+- Foster, I., Ghani, R., Jarmin, R. S., Kreuter, F., and Lane, J. (eds.). (2020). *Big Data and Social Science*, Chapter 3. <https://textbook.coleridgeinitiative.org/chap-link.html>.
+- Enamorado, T., Fifield, B., and Imai, K. (2019). Using a probabilistic model to assist merging of large-scale administrative records. *American Political Science Review*, 113(2), 353–371.
+- Ho, K. (2026). EPPS 6302 Record Linkage handout and workshop script.

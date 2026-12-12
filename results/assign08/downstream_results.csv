@@ -1,0 +1,3 @@
+method,true_population,estimated_population,upward_error,downward_error,net_bias,relative_bias_pct,direction
+Deterministic only,100,93,0,7,-7,-7,Underestimate
+Combined,100,100,0,0,0,0,No net count bias
