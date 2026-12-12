@@ -1,0 +1,31 @@
+---
+title: "Projects"
+---
+
+## Teacher Staffing Shortages in Dallas County School Districts
+
+**Course:** EPPS 6302 – Methods of Data Collection and Production
+
+**Semester:** Fall 2026
+
+**Instructor:** Dr. Karl Ho
+
+**Team Members:** Tynshana Boone, Aida Camacho Ponce De Leon, Divya Gutti, and Victoria Tatum
+
+### Project Description
+
+This collaborative research project examines teacher staffing
+patterns and shortages across school districts serving Dallas
+County, Texas. Using administrative data and online recruitment
+information, the project explores historical staffing trends,
+teacher turnover, staffing demand, and differences across
+school districts.
+
+The project also examines the accessibility, completeness,
+and limitations of publicly available education data in
+understanding teacher staffing shortages.
+
+### Project Materials
+
+- [Research Paper](projects/teacher_staffing_paper.pdf)
+- [Project Presentation](projects/teacher_staffing_presentation.pdf)
