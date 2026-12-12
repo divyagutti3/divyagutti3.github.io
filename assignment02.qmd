@@ -1,0 +1,95 @@
+---
+title: "Assignment 2: Google Trends"
+format: html
+---
+## Query Parameters
+
+### Trump, Kamala Harris, and Election
+
+- Search terms: Trump, Kamala Harris, Election
+- Geography: United States
+- Time window: Past 5 years
+- Category: All categories
+- Search type: Web Search
+- Date pulled: September 15, 2026
+- Time pulled: 12:03 PM
+
+### Strait of Hormuz
+
+- Search term: Strait of Hormuz
+- Geography: United States
+- Time window: Past 5 years
+- Category: All categories
+- Search type: Web Search
+- Date pulled: September 15, 2026
+- Time pulled: 12:07 PM
+
+## Google Trends in R
+
+I used the provided `gtrendsR` script to reproduce the Google Trends query in R. I worked from the first successful pull because repeated requests can be rate-limited.
+
+```{r}
+#| eval: false
+
+library(gtrendsR)
+library(readr)
+
+TrumpHarrisElection <- gtrends(
+  c("Trump", "Harris", "election"),
+  onlyInterest = TRUE,
+  geo = "US",
+  gprop = "web",
+  time = "today+5-y",
+  category = 0
+)
+
+the_df <- TrumpHarrisElection$interest_over_time
+
+plot(TrumpHarrisElection)
+```
+
+For the final plot, I used the CSV saved from my successful R pull.
+
+```{r}
+#| warning: false
+#| message: false
+library(readr)
+library(ggplot2)
+
+the_df <- read_csv(
+  "gtrends_us_5y_2026-09-15.csv",
+  show_col_types = FALSE
+)
+
+the_df$date <- as.Date(the_df$date)
+the_df$hits_num <- parse_number(as.character(the_df$hits))
+
+ggplot(
+  the_df,
+  aes(
+    x = date,
+    y = hits_num,
+    color = keyword
+  )
+) +
+  geom_line(linewidth = 0.8) +
+  labs(
+    title = "Google Trends Interest Over Time",
+    x = "Date",
+    y = "Relative Search Interest",
+    color = "Search Term"
+  ) +
+  theme_minimal()
+```
+
+## Comparison
+
+The website and R methods use the same Google Trends source, but R makes the query easier to reproduce because the search terms, geography, time window, category, and search type are written directly into the code. It is also easier to scale to many terms or countries, while the website method is simpler for a small number of manual searches.
+
+The website CSV covered September 2021 through September 2026 and used monthly observations. Changing the time window changed the reporting interval. Removing one search term also changed the values for the remaining terms because Google Trends rescales results within each query. When I lined up the matched Trump observations from the website and R pulls, the values were not identical. The R values were 2 to 14 points lower than the website values, with an average difference of about 7.4 points.
+
+The search terms “Harris” and “Kamala Harris” did not represent the same concept. “Harris” is more ambiguous and can refer to many people, places, or organizations, showing that search-term choice affects what is being measured.
+
+I also ran the same R query twice, and the two `interest_over_time` data frames were identical in my test. However, Google Trends uses sampled data, so repeated pulls are not guaranteed to always match.
+
+For provenance, R makes the query easier to document because the parameters are stored directly in the code. For fragility, both methods depend on Google Trends, while the R method can also be affected by rate limits or changes to the service. The R object returned additional data on country, region, DMA, city, related topics, and related queries that were not included in the basic website CSV.

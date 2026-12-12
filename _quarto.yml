@@ -1,0 +1,38 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "Divya Gutti"
+  description: "Social Data Analytics and Research"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: research.qmd
+        text: Research
+      - href: teaching.qmd
+        text: Teaching
+      - href: cv.qmd
+        text: CV
+      - text: Assignments
+        menu:
+          - href: assignment01.qmd
+            text: Assignment 1
+          - href: assignment02.qmd
+            text: Assignment 2
+          - href: assignment03.qmd
+            text: Assignment 3
+          - href: assign04.qmd
+            text: Assignment 4
+    right:
+      - icon: github
+        href: https://github.com/divyagutti3
+      - icon: envelope
+        href: mailto:divya.gutti@utdallas.edu
+
+format:
+  html:
+    theme: litera
+    css: styles.css
+    toc: true

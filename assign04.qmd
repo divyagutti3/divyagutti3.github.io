@@ -1,0 +1,1275 @@
+---
+title: "Assignment 4: Web Scraping"
+author: "Divya Gutti"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+## Objective
+
+This assignment explores how web data can be collected,
+cleaned, and analyzed using R. It also compares data
+obtained through web scraping with data retrieved through
+an API to understand the advantages and limitations of
+each collection method.
+
+## Setup
+
+```{r}
+library(tidyverse)
+library(rvest)
+library(WDI)
+library(robotstxt)
+library(janitor)
+library(lubridate)
+library(scales)
+library(knitr)
+```
+
+```{r}
+collection_date <- Sys.Date()
+collection_date
+```
+
+## 0. Permission to Scrape
+
+Before collecting data, I check whether automated access
+to the requested paths is permitted under the websites'
+robots.txt rules.
+
+```{r}
+wiki_url <- paste0(
+  "https://en.wikipedia.org/wiki/",
+  "List_of_countries_by_foreign-exchange_reserves"
+)
+
+texas_url <- paste0(
+  "https://en.wikipedia.org/wiki/",
+  "List_of_municipalities_in_Texas"
+)
+
+books_urls <- paste0(
+  "https://books.toscrape.com/catalogue/page-",
+  1:5,
+  ".html"
+)
+
+wiki_allowed <- robotstxt::paths_allowed(wiki_url)
+
+texas_allowed <- robotstxt::paths_allowed(texas_url)
+
+books_allowed <- map_lgl(
+  books_urls,
+  ~ isTRUE(robotstxt::paths_allowed(.x))
+)
+
+permission_check <- tibble(
+  source = c(
+    "Wikipedia: Foreign Exchange Reserves",
+    "Wikipedia: Texas Municipalities",
+    paste("Books to Scrape: Page", 1:5)
+  ),
+  permitted = c(
+    wiki_allowed,
+    texas_allowed,
+    books_allowed
+  )
+)
+
+knitr::kable(permission_check)
+```
+
+The robots.txt check determines whether automated access
+to a particular path is permitted. A TRUE result indicates
+that the path is not prohibited by the checked robots.txt
+rules. However, this does not replace reviewing the
+website's terms of service, copyright restrictions,
+and other ethical considerations.
+
+## 1. Books to Scrape
+
+Books to Scrape is a practice website designed for
+learning web scraping. Its static HTML structure allows
+information to be extracted without requiring JavaScript
+or browser automation.
+
+### 1a. Scraping a Single Page
+
+```{r}
+stopifnot(isTRUE(books_allowed[1]))
+
+books_pg <- read_html(books_urls[1])
+
+books_first <- tibble(
+  title = books_pg |>
+    html_elements("article.product_pod h3 a") |>
+    html_attr("title"),
+
+  price = books_pg |>
+    html_elements("article.product_pod p.price_color") |>
+    html_text2(),
+
+  rating = books_pg |>
+    html_elements("article.product_pod p.star-rating") |>
+    html_attr("class") |>
+    str_remove("star-rating ")
+) |>
+  mutate(
+    price_gbp = parse_number(price)
+  )
+
+head(books_first)
+```
+
+The title and rating are extracted from HTML attributes,
+while the price is extracted as text. The price variable
+is then converted into a numeric format for analysis.
+
+### 1b. Scraping Multiple Pages
+
+```{r}
+scrape_books <- function(page) {
+
+  stopifnot(isTRUE(books_allowed[page]))
+
+  url <- books_urls[page]
+
+  Sys.sleep(1)
+
+  pg <- read_html(url)
+
+  tibble(
+    title = pg |>
+      html_elements("article.product_pod h3 a") |>
+      html_attr("title"),
+
+    price = pg |>
+      html_elements("article.product_pod p.price_color") |>
+      html_text2(),
+
+    rating = pg |>
+      html_elements("article.product_pod p.star-rating") |>
+      html_attr("class") |>
+      str_remove("star-rating "),
+
+    page = page
+  ) |>
+    mutate(
+      price_gbp = parse_number(price)
+    )
+}
+
+books <- map_dfr(1:5, scrape_books)
+
+head(books)
+
+nrow(books)
+```
+
+Instead of manually collecting information from each
+page, I created a function that retrieves the title,
+price, and rating. I then applied the function to five
+pages and combined the results into a single dataframe.
+
+### Data Summary
+
+```{r}
+books_summary <- books |>
+  summarise(
+    total_books = n(),
+    pages_collected = n_distinct(page),
+    minimum_price = min(price_gbp, na.rm = TRUE),
+    maximum_price = max(price_gbp, na.rm = TRUE),
+    mean_price = mean(price_gbp, na.rm = TRUE),
+    median_price = median(price_gbp, na.rm = TRUE)
+  )
+
+knitr::kable(
+  books_summary,
+  digits = 2,
+  caption = "Summary of collected book listings"
+)
+```
+
+The collection contains `r nrow(books)` books from
+`r n_distinct(books$page)` pages. Recording the page
+number allows me to identify where each observation
+was collected and check whether all five pages
+were successfully retrieved.
+
+### Distribution of Book Prices
+
+```{r}
+ggplot(books, aes(x = price_gbp)) +
+  geom_histogram(
+    bins = 12,
+    fill = "#52796F",
+    color = "white"
+  ) +
+  scale_x_continuous(
+    labels = label_currency(prefix = "£")
+  ) +
+  labs(
+    title = "Distribution of Book Prices",
+    subtitle = "First five pages of Books to Scrape",
+    x = "Price (GBP)",
+    y = "Number of books",
+    caption = "Source: Books to Scrape"
+  ) +
+  theme_minimal()
+```
+
+### Distribution of Book Ratings
+
+```{r}
+books |>
+  mutate(
+    rating = factor(
+      rating,
+      levels = c(
+        "One",
+        "Two",
+        "Three",
+        "Four",
+        "Five"
+      )
+    )
+  ) |>
+  ggplot(aes(x = rating)) +
+  geom_bar(fill = "#84A98C") +
+  labs(
+    title = "Distribution of Book Ratings",
+    subtitle = "First 100 book listings",
+    x = "Star rating",
+    y = "Number of books",
+    caption = "Source: Books to Scrape"
+  ) +
+  theme_minimal()
+```
+
+These visualizations demonstrate how information
+extracted from HTML can be converted into variables
+suitable for descriptive analysis.
+
+Because the website is a practice environment, these
+observations should not be treated as representative
+of the actual book market.
+
+## 2. Scraping Wikipedia
+
+### 2a. Foreign Exchange Reserves
+
+```{r}
+stopifnot(isTRUE(wiki_allowed))
+
+wiki_pg <- read_html(wiki_url)
+
+tabs <- wiki_pg |>
+  html_elements("table.wikitable")
+
+length(tabs)
+
+raw_tables <- html_table(tabs)
+
+lapply(raw_tables, dim)
+
+lapply(raw_tables, names)
+```
+
+The Wikipedia page contains multiple tables.
+Inspecting their dimensions and column names helps
+identify the table containing the country-level
+foreign exchange reserve estimates.
+
+```{r}
+reserves_raw <- raw_tables[[1]]
+
+names(reserves_raw)
+
+head(reserves_raw)
+```
+
+The first table contains country-level reserve estimates,
+while the second contains information about the
+currency composition of reserves.
+
+The first table also contains repeated column names
+and multiple header rows, which must be addressed
+before conducting an analysis.
+
+### Cleaning the Reserves Data
+
+```{r}
+stopifnot(ncol(reserves_raw) == 8)
+
+reserves <- reserves_raw |>
+  setNames(c(
+    "country",
+    "continent",
+    "reserves_including_gold",
+    "change_including_gold",
+    "reserves_excluding_gold",
+    "change_excluding_gold",
+    "last_reported_date",
+    "reference"
+  )) |>
+  mutate(across(
+    everything(),
+    ~ str_squish(
+      str_remove_all(
+        as.character(.x),
+        "\\[.*?\\]"
+      )
+    )
+  )) |>
+  filter(
+    !is.na(country),
+    country != "",
+    !str_detect(
+      country,
+      regex(
+        "total|world|country",
+        ignore_case = TRUE
+      )
+    )
+  ) |>
+  mutate(
+    reserves_including_gold =
+      parse_number(
+        str_replace_all(
+          reserves_including_gold,
+          "[\u2009\u202F\u00A0]",
+          ""
+        )
+      ),
+
+    reserves_excluding_gold =
+      parse_number(
+        str_replace_all(
+          reserves_excluding_gold,
+          "[\u2009\u202F\u00A0]",
+          ""
+        )
+      ),
+
+    report_date = as.Date(
+      lubridate::parse_date_time(
+        last_reported_date,
+        orders = c("dmy", "mdy", "ymd"),
+        quiet = TRUE
+      )
+    )
+  ) |>
+  filter(
+    !is.na(reserves_including_gold)
+  ) |>
+  select(
+    country,
+    continent,
+    reserves_including_gold,
+    reserves_excluding_gold,
+    last_reported_date,
+    report_date
+  )
+
+head(reserves)
+
+glimpse(reserves)
+```
+
+The cleaning process removes citation markers,
+unnecessary columns, repeated header rows, extra
+spaces, and aggregate observations.
+
+Reserve amounts are converted to numeric variables,
+while reporting dates are converted into a standardized
+date format. The original reporting date is retained
+for reference.
+
+### Data Quality Check
+
+```{r}
+reserves_quality <- reserves |>
+  summarise(
+    records = n(),
+    unique_countries = n_distinct(country),
+    missing_report_dates = sum(is.na(report_date)),
+    missing_reserves_excluding_gold =
+      sum(is.na(reserves_excluding_gold)),
+    duplicate_country_names =
+      sum(duplicated(country))
+  )
+
+knitr::kable(
+  reserves_quality,
+  caption = "Quality checks for the cleaned reserves data"
+)
+```
+
+The cleaned dataframe contains `r nrow(reserves)`
+records. Missing reporting dates are retained as
+missing rather than assigning an assumed date.
+
+### Countries with the Largest Reported Reserves
+
+```{r}
+reserves |>
+  slice_max(
+    reserves_including_gold,
+    n = 10,
+    with_ties = FALSE
+  ) |>
+  ggplot(aes(
+    x = reorder(country, reserves_including_gold),
+    y = reserves_including_gold / 1000
+  )) +
+  geom_col(fill = "#52796F") +
+  coord_flip() +
+  scale_y_continuous(
+    labels = label_comma()
+  ) +
+  labs(
+    title = "Largest Reported Foreign Exchange Reserves",
+    subtitle = "Reserves including gold",
+    x = NULL,
+    y = "Reserves (US$ billions)",
+    caption = paste(
+      "Source: Wikipedia | Retrieved",
+      collection_date,
+      "| Reporting dates vary"
+    )
+  ) +
+  theme_minimal()
+```
+
+The chart presents the largest reported reserve
+estimates in the scraped table. However, countries
+do not necessarily report their reserves on the
+same date, so the ranking should not be interpreted
+as a comparison at a single point in time.
+
+### 2b. Alternative Wikipedia Table: Texas Municipalities
+
+For my second scraping target, I selected the list
+of municipalities in Texas. I chose this dataset
+because of my interest in geographic data and
+regional population patterns.
+
+Municipality-level population estimates can provide
+useful context for studying urban growth, public
+services, and regional planning.
+
+```{r}
+stopifnot(isTRUE(texas_allowed))
+
+texas_pg <- read_html(texas_url)
+
+texas_tabs <- texas_pg |>
+  html_elements("table.wikitable") |>
+  html_table()
+
+lapply(texas_tabs, dim)
+
+lapply(texas_tabs, names)
+```
+
+```{r}
+table_sizes <- sapply(texas_tabs, nrow)
+
+texas_raw <- texas_tabs[[which.max(table_sizes)]]
+
+head(texas_raw)
+```
+
+### 2c. Cleaning the Texas Municipalities Data
+
+```{r}
+texas_cities <- texas_raw |>
+  janitor::clean_names() |>
+  mutate(across(
+    where(is.character),
+    ~ str_squish(
+      str_remove_all(.x, "\\[.*?\\]")
+    )
+  )) |>
+  filter(
+    !is.na(municipality),
+    municipality != "",
+    !str_detect(
+      municipality,
+      regex(
+        "^(municipality|total|world)$",
+        ignore_case = TRUE
+      )
+    )
+  ) |>
+  transmute(
+    rank = as.integer(
+      parse_number(x2025_rank)
+    ),
+
+    municipality,
+
+    designation = designation_7,
+
+    primary_county,
+
+    secondary_counties = secondary_county_ies,
+
+    population_2025 = parse_number(population),
+
+    population_2020 = parse_number(population_2),
+
+    population_change_pct = parse_number(population_3)
+  )
+
+head(texas_cities)
+
+glimpse(texas_cities)
+```
+
+```{r}
+texas_quality <- tibble(
+  raw_rows = nrow(texas_raw),
+  cleaned_rows = nrow(texas_cities),
+  removed_rows = nrow(texas_raw) -
+    nrow(texas_cities),
+  missing_2025_population =
+    sum(is.na(texas_cities$population_2025)),
+  missing_2020_population =
+    sum(is.na(texas_cities$population_2020))
+)
+
+knitr::kable(
+  texas_quality,
+  caption = "Texas municipalities data quality checks"
+)
+```
+
+### What Changed When I Switched Scraping Targets?
+
+When I changed the scraping target to Texas
+municipalities, the HTML extraction functions still
+worked, but the cleaning procedure had to change.
+
+The municipality table contained nine columns instead
+of eight, repeated population column names, and an
+additional header row within the data. Applying the
+original foreign exchange reserves column names
+would therefore fail because the number and meaning
+of the columns differ.
+
+I removed the repeated header, renamed the relevant
+columns, excluded an unnecessary empty column, and
+converted the population estimates and percentage
+changes into numeric variables.
+
+Unlike the reserves dataset, this table reports
+population estimates for specified years rather than
+individual reporting dates. Therefore, a full date
+variable was not necessary.
+
+This demonstrates why a scraping program must be
+adapted to the structure of each source rather than
+assuming that the same cleaning procedure will work
+for every webpage.
+
+### Ten Largest Municipalities in Texas
+
+```{r}
+texas_cities |>
+  filter(!is.na(population_2025)) |>
+  slice_max(
+    population_2025,
+    n = 10,
+    with_ties = FALSE
+  ) |>
+  ggplot(aes(
+    x = reorder(municipality, population_2025),
+    y = population_2025
+  )) +
+  geom_col(fill = "#52796F") +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::comma
+  ) +
+  labs(
+    title = "Ten Largest Municipalities in Texas",
+    subtitle = "2025 population estimates",
+    x = NULL,
+    y = "Estimated population",
+    caption = paste(
+      "Source: Wikipedia | Retrieved",
+      collection_date
+    )
+  ) +
+  theme_minimal()
+```
+
+### Population Change in the Largest Municipalities
+
+```{r}
+texas_cities |>
+  filter(!is.na(population_2025)) |>
+  slice_max(
+    population_2025,
+    n = 10,
+    with_ties = FALSE
+  ) |>
+  ggplot(aes(
+    x = reorder(
+      municipality,
+      population_change_pct
+    ),
+    y = population_change_pct,
+    fill = population_change_pct >= 0
+  )) +
+  geom_col() +
+  coord_flip() +
+  scale_fill_manual(
+    values = c(
+      "TRUE" = "#52796F",
+      "FALSE" = "#BC6C50"
+    ),
+    guide = "none"
+  ) +
+  scale_y_continuous(
+    labels = label_number(suffix = "%")
+  ) +
+  labs(
+    title = "Population Change in Major Texas Municipalities",
+    subtitle = "2020 Census to 2025 population estimates",
+    x = NULL,
+    y = "Population change",
+    caption = "Source: Wikipedia, List of municipalities in Texas"
+  ) +
+  theme_minimal()
+```
+
+Population size and population growth measure different
+aspects of urban development. A municipality with a
+large population does not necessarily have the highest
+percentage growth.
+
+For research involving changes in demand for public
+services, examining both measures may be more useful
+than relying on population size alone.
+
+## 3. Comparing Scraped Data with an API
+
+### 3a. World Bank Data
+
+The World Bank provides foreign exchange reserve
+data through its API. The indicator FI.RES.TOTL.CD
+represents total reserves, including gold, measured
+in current US dollars.
+
+```{r}
+reserves_api <- WDI(
+  indicator = "FI.RES.TOTL.CD",
+  start = 2015,
+  end = 2024,
+  extra = TRUE
+)
+
+head(reserves_api)
+```
+
+Unlike Wikipedia, the World Bank provides a structured
+dataset with a consistent indicator code, country
+identifiers, reporting years, and additional metadata.
+
+### 3b. Comparing the Two Sources
+
+I selected the World Bank observations for 2024.
+Because Wikipedia reports reserve estimates in
+millions of US dollars, I converted the World Bank
+values into the same unit before comparing them.
+
+```{r}
+wdi_2024 <- reserves_api |>
+  filter(
+    year == 2024,
+    region != "Aggregates"
+  ) |>
+  transmute(
+    country,
+    reserves_wdi = FI.RES.TOTL.CD / 1000000
+  )
+```
+
+```{r}
+reserves_compare <- reserves |>
+  transmute(
+    country,
+    last_reported_date,
+    report_date,
+    reserves_wikipedia = reserves_including_gold
+  ) |>
+  inner_join(
+    wdi_2024,
+    by = "country"
+  ) |>
+  filter(
+    !is.na(reserves_wdi),
+    reserves_wdi > 0
+  ) |>
+  mutate(
+    difference =
+      reserves_wikipedia - reserves_wdi,
+
+    pct_difference =
+      100 * difference / reserves_wdi
+  ) |>
+  arrange(
+    desc(abs(pct_difference))
+  )
+```
+
+```{r}
+reserves_compare |>
+  slice_head(n = 20) |>
+  select(
+    Country = country,
+    `Wikipedia reporting date` = last_reported_date,
+    `Wikipedia (US$ millions)` = reserves_wikipedia,
+    `World Bank 2024 (US$ millions)` = reserves_wdi,
+    `Difference (US$ millions)` = difference,
+    `Difference (%)` = pct_difference
+  ) |>
+  knitr::kable(
+    digits = 2,
+    caption = "Twenty Largest Relative Differences Between Sources"
+  )
+```
+
+### Comparison Summary
+
+```{r}
+comparison_summary <- reserves_compare |>
+  summarise(
+    matched_records = n(),
+    differences_over_one_million =
+      sum(abs(difference) > 1),
+    wikipedia_higher = sum(difference > 0),
+    world_bank_higher = sum(difference < 0),
+    median_absolute_pct_difference =
+      median(abs(pct_difference))
+  )
+
+knitr::kable(
+  comparison_summary,
+  digits = 2,
+  caption = "Summary of differences between the two sources"
+)
+```
+
+### Countries Excluded from the Comparison
+
+```{r}
+unmatched_wikipedia <- reserves |>
+  anti_join(
+    wdi_2024 |>
+      filter(
+        !is.na(reserves_wdi),
+        reserves_wdi > 0
+      ),
+    by = "country"
+  )
+
+nrow(unmatched_wikipedia)
+
+head(
+  unmatched_wikipedia |>
+    select(country),
+  10
+)
+```
+
+The comparison uses an inner join based on country
+names. Countries without matching names or usable
+World Bank estimates are excluded.
+
+This introduces an additional limitation because
+differences in country naming conventions may affect
+which observations are included in the final analysis.
+
+### Visualizing the Differences
+
+```{r}
+reserves_compare |>
+  slice_max(
+    abs(pct_difference),
+    n = 15,
+    with_ties = FALSE
+  ) |>
+  ggplot(aes(
+    x = reorder(country, pct_difference),
+    y = pct_difference,
+    fill = pct_difference > 0
+  )) +
+  geom_col() +
+  geom_hline(
+    yintercept = 0,
+    color = "grey40"
+  ) +
+  coord_flip() +
+  scale_fill_manual(
+    values = c(
+      "TRUE" = "#52796F",
+      "FALSE" = "#BC6C50"
+    ),
+    labels = c(
+      "TRUE" = "Wikipedia higher",
+      "FALSE" = "World Bank higher"
+    ),
+    name = NULL
+  ) +
+  scale_y_continuous(
+    labels = label_number(suffix = "%")
+  ) +
+  labs(
+    title = "Where Do the Reserve Estimates Differ?",
+    subtitle = "Wikipedia relative to World Bank 2024 estimates",
+    x = NULL,
+    y = "Percentage difference",
+    caption = "Reporting dates and measurement conventions may differ."
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom"
+  )
+```
+
+### Investigating Unusually Large Differences
+
+```{r}
+reserves_raw |>
+  setNames(c(
+    "country",
+    "continent",
+    "reserves_including_gold",
+    "change_including_gold",
+    "reserves_excluding_gold",
+    "change_excluding_gold",
+    "last_reported_date",
+    "reference"
+  )) |>
+  filter(
+    str_detect(
+      country,
+      regex(
+        "North Macedonia|Mozambique",
+        ignore_case = TRUE
+      )
+    )
+  ) |>
+  select(
+    country,
+    reserves_including_gold,
+    last_reported_date
+  ) |>
+  knitr::kable(
+    caption = "Original scraped values requiring further verification"
+  )
+```
+
+Inspecting the original scraped values is important
+because unusually large differences may reflect
+inconsistent units, text formatting, or numeric
+parsing rather than differences in the underlying
+economic quantity.
+
+These observations should be verified against their
+original cited sources before being used in further
+research.
+
+### Interpretation
+
+A total of `r nrow(reserves_compare)` records were
+matched between Wikipedia and the World Bank.
+Of these, `r sum(abs(reserves_compare$difference) > 1)`
+differed by more than US$1 million.
+
+In my initial collection, South Sudan had the largest
+relative difference at 401.20%, followed by Gabon at
+115.56%. South Sudan's large percentage difference
+is partly explained by its relatively small World
+Bank reserve estimate.
+
+North Macedonia and Mozambique both showed
+differences of approximately -99.9%. These unusually
+large discrepancies raise concerns about inconsistent
+units, reporting conventions, or errors during data
+extraction and require further investigation.
+
+The World Bank reports annual observations for 2024,
+whereas Wikipedia contains country-specific reporting
+dates across different years. For example, the
+Wikipedia observation for Bangladesh in my initial
+collection was dated July 2026, while the World Bank
+observation represented 2024.
+
+The sources therefore do not necessarily measure
+reserves at the same point in time. Their differences
+should not automatically be interpreted as actual
+changes in foreign exchange reserves.
+
+Additionally, because the datasets were joined using
+country names, the comparison excludes observations
+without matching names or available estimates.
+
+For research requiring consistent comparisons across
+countries and years, I would prefer the World Bank API
+because it provides standardized indicators, documented
+metadata, and consistent reporting periods.
+
+### 3c. When Is Scraping the Right Tool?
+
+Web scraping is appropriate when relevant information
+is publicly available on a webpage, automated access
+is permitted, and no suitable API or structured
+dataset exists.
+
+When an appropriate API is available, I would generally
+prefer it because structured data access reduces
+dependence on changing webpage layouts and manual
+cleaning procedures.
+
+### Data Storage and Reproducibility
+
+```{r}
+dir.create(
+  "data/assignment04",
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+write_csv(
+  books,
+  file.path(
+    "data/assignment04",
+    paste0("books_", collection_date, ".csv")
+  )
+)
+
+write_csv(
+  reserves,
+  file.path(
+    "data/assignment04",
+    paste0("reserves_wiki_", collection_date, ".csv")
+  )
+)
+
+write_csv(
+  texas_cities,
+  file.path(
+    "data/assignment04",
+    paste0("texas_municipalities_", collection_date, ".csv")
+  )
+)
+
+write_csv(
+  reserves_api,
+  file.path(
+    "data/assignment04",
+    paste0("reserves_world_bank_", collection_date, ".csv")
+  )
+)
+
+write_csv(
+  reserves_compare,
+  file.path(
+    "data/assignment04",
+    paste0("reserves_comparison_", collection_date, ".csv")
+  )
+)
+```
+
+```{r}
+collection_log <- tibble(
+  source = c(
+    "Books to Scrape",
+    "Wikipedia: Foreign Exchange Reserves",
+    "Wikipedia: Texas Municipalities",
+    "World Bank WDI"
+  ),
+  url = c(
+    "https://books.toscrape.com/",
+    wiki_url,
+    texas_url,
+    "https://data.worldbank.org/indicator/FI.RES.TOTL.CD"
+  ),
+  method = c(
+    "HTML scraping",
+    "HTML table scraping",
+    "HTML table scraping",
+    "API"
+  ),
+  collection_date = collection_date,
+  records = c(
+    nrow(books),
+    nrow(reserves),
+    nrow(texas_cities),
+    nrow(reserves_api)
+  )
+)
+
+write_csv(
+  collection_log,
+  "data/assignment04/collection_log.csv"
+)
+
+knitr::kable(
+  collection_log |>
+    select(
+      source,
+      method,
+      collection_date,
+      records
+    ),
+  caption = "Data collection log"
+)
+```
+
+The collected datasets are saved locally as dated CSV
+files to preserve the observations retrieved during
+each collection.
+
+This provides a record of the data used in the analysis
+even if the original webpages are subsequently updated.
+Future analyses could use these saved files instead
+of repeatedly requesting the same pages.
+
+## 4. Research Data Acquisition Plan
+
+### Research Context
+
+**Proposed topic: Geographic Patterns in Teacher
+Recruitment Demand Across Dallas County School Districts**
+
+This data collection plan builds on my semester research
+project examining teacher staffing shortages in school
+districts serving any portion of Dallas County.
+
+The objective is to identify patterns in teacher
+recruitment demand across districts and understand
+how differences in data accessibility may affect
+comparisons.
+
+### 4a. Proposed Data Sources
+
+The primary source would be publicly available teacher
+job postings from school district recruitment websites.
+
+I would initially examine Dallas ISD, Irving ISD,
+Richardson ISD, and Plano ISD because these districts
+serve different communities and use different
+recruitment platforms.
+
+Recruitment websites are useful because they provide
+information about positions that districts are
+actively advertising. In comparison, administrative
+staffing reports describe employment and staffing
+patterns over a specified academic year.
+
+I would also use Texas Education Agency data to
+provide additional context, including teacher turnover,
+students per teacher, teacher experience, and other
+staffing indicators.
+
+### 4b. Permission and Ethical Considerations
+
+Before collecting job postings, I would review the
+robots.txt file and terms of service of each
+recruitment website.
+
+During our semester research project, we encountered
+restrictions on automated access to school district
+recruitment websites. This limited our ability to
+collect job postings consistently across districts.
+
+This experience highlighted the importance of
+assessing data accessibility before finalizing a
+research design.
+
+Automated collection would only proceed when
+permitted. If a website prohibits scraping or
+requires authentication, I would investigate
+alternative methods, such as requesting
+administrative records directly.
+
+I would not collect applicant information or other
+personal information.
+
+### 4c. Availability of an API
+
+Before scraping recruitment websites, I would determine
+whether each platform offers an accessible API or
+downloadable dataset.
+
+A structured data source would be preferable because
+it would allow information to be collected more
+consistently across collection periods.
+
+However, the availability of historical job posting
+data and a common API across districts has not been
+established.
+
+If no appropriate API exists and automated access
+is permitted, web scraping may be necessary to
+collect publicly available posting information.
+
+Texas Education Agency administrative datasets
+would provide complementary information where
+recruitment data are unavailable.
+
+### 4d. Collection Volume, Rate Limiting, and Storage
+
+I would begin with a four-week pilot involving the
+four selected school districts, with one collection
+per district per week.
+
+This would produce sixteen district-level collection
+sessions. The number of individual job postings
+would depend on the vacancies advertised during
+each collection period.
+
+The proposed dataset would include:
+
+```{r}
+data_dictionary <- tribble(
+  ~Variable, ~Description,
+
+  "district",
+  "School district advertising the position",
+
+  "position_title",
+  "Title of the advertised position",
+
+  "school",
+  "School or campus associated with the posting",
+
+  "subject",
+  "Teaching subject or specialization",
+
+  "grade_level",
+  "Grade level associated with the position",
+
+  "posting_date",
+  "Date the position was advertised, when available",
+
+  "collection_date",
+  "Date the posting was retrieved",
+
+  "source_url",
+  "Original recruitment webpage",
+
+  "posting_id",
+  "Unique posting identifier, when available",
+
+  "collection_status",
+  "Successful collection, blocked access, or other error"
+)
+
+knitr::kable(
+  data_dictionary,
+  caption = "Proposed data dictionary for teacher job postings"
+)
+```
+
+Requests would be spaced at least two seconds apart,
+or longer if required by the website. Collection
+would stop if the server returned access-denied
+or rate-limit responses.
+
+Successfully collected observations would be cached
+locally in dated CSV files. A collection log would
+record the source, collection date, number of records,
+and any errors encountered.
+
+Posting identifiers and URLs would be used to help
+identify duplicate listings across collection periods.
+
+### 4e. Changes in Website Structure and Data Limitations
+
+Recruitment websites may change their HTML structure,
+pagination methods, or recruitment platforms.
+
+A selector that successfully extracts a position
+title during one collection may fail during the
+next collection. To identify these changes, I would
+monitor the number of records collected, missing
+fields, duplicate postings, and HTTP errors.
+
+A sudden decrease in collected postings would be
+investigated before being interpreted as a decrease
+in recruitment demand.
+
+An unsuccessful collection would be recorded as
+missing or inaccessible data rather than as zero
+vacancies.
+
+An important limitation is that job postings represent
+advertised positions rather than a complete measurement
+of teacher shortages. A district may have staffing
+needs that are not publicly advertised, and a single
+posting may represent multiple vacancies.
+
+District boundaries also do not necessarily align
+with county or municipal boundaries. Geographic
+comparisons would therefore require careful
+identification of the areas served by each district.
+
+Ultimately, the proposed dataset could help describe
+observable teacher recruitment demand, but it would
+not independently establish the total number of
+teacher shortages.
+
+## Conclusion
+
+This assignment demonstrates that successfully
+extracting information from a webpage is only one
+part of the data collection process.
+
+The differences between the Wikipedia tables
+illustrate the importance of inspecting and adapting
+to the structure of each source. The comparison
+with World Bank data further demonstrates how
+reporting dates, measurement conventions, and data
+availability can affect the interpretation of results.
+
+For future research, I would prioritize structured
+and documented data sources where possible and use
+web scraping when it is both necessary and permitted.
+
+## References
+
+- Books to Scrape. <https://books.toscrape.com/>
+
+- Wikipedia. List of countries by foreign-exchange
+  reserves.
+  <https://en.wikipedia.org/wiki/List_of_countries_by_foreign-exchange_reserves>
+
+- Wikipedia. List of municipalities in Texas.
+  <https://en.wikipedia.org/wiki/List_of_municipalities_in_Texas>
+
+- World Bank. Total reserves (includes gold,
+  current US$), indicator FI.RES.TOTL.CD.
+  <https://data.worldbank.org/indicator/FI.RES.TOTL.CD>
+
+- Texas Education Agency.
+  <https://tea.texas.gov/>
+
+- Ho, Karl. EPPS 6302 Assignment 4 and
+  rvest_wiki01.R course materials.
+
+## AI-use Disclosure
+
+AI assistance was used to develop, modify, and explain
+R code, organize the assignment, and assist with
+drafting interpretations. The numerical results and
+visualizations are generated from the data retrieved
+by the R code.

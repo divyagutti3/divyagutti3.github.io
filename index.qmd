@@ -1,0 +1,17 @@
+---
+title: "Divya Gutti"
+image: profile.jpg
+about:
+  template: jolla
+  image-shape: round
+  image-width: 10em
+  links:
+    - icon: envelope
+      text: Email
+      href: mailto:divya.gutti@utdallas.edu
+    - icon: github
+      text: GitHub
+      href: https://github.com/divyagutti3
+---
+
+I am a Master's student in Social Data Analytics and Research at the University of Texas at Dallas. My research interests focus on how emerging technologies affect institutions, decision-making, and security.

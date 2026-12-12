@@ -21,3 +21,13 @@ data-raw/
 
 **/*.quarto_ipynb
 .DS_Store
+
+.Renviron
+.RData
+.Rhistory
+.Rproj.user/
+.DS_Store
+.quarto/
+data/youtube/
+
+data/
