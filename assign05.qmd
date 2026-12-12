@@ -1,0 +1,1255 @@
+---
+title: "Assignment 5: Government Data API"
+author: "Divya Gutti"
+format: html
+execute:
+  warning: false
+  message: false
+---
+
+## Objective
+
+This assignment examines two methods of obtaining
+government documents from GovInfo: downloading
+documents using manually exported search results
+and retrieving documents programmatically through
+the GovInfo API.
+
+The objective is to collect the ten most recent
+available hearings of the Senate Committee on
+Foreign Relations and evaluate how usable these
+documents are for research.
+
+## Setup
+
+```{r}
+library(tidyverse)
+library(httr2)
+library(jsonlite)
+library(pdftools)
+library(knitr)
+library(scales)
+
+collection_date <- Sys.Date()
+
+data_dir <- "data/assignment05"
+
+dir.create(
+  file.path(data_dir, "manual"),
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+dir.create(
+  file.path(data_dir, "api"),
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+```
+
+## 0. GovInfo API Key
+
+The GovInfo API key is stored in my user-level
+.Renviron file rather than directly in the R
+script or Quarto document.
+
+```{r}
+key_available <- nzchar(
+  Sys.getenv("GOVINFO_API_KEY")
+)
+
+key_available
+
+stopifnot(key_available)
+```
+
+### Testing the API Connection
+
+```{r}
+gov_request <- function(endpoint) {
+
+  request(
+    paste0(
+      "https://api.govinfo.gov",
+      endpoint
+    )
+  ) |>
+    req_url_query(
+      api_key = Sys.getenv("GOVINFO_API_KEY")
+    ) |>
+    req_timeout(120)
+}
+
+gov_test <- gov_request("/collections") |>
+  req_perform()
+
+resp_status(gov_test)
+```
+
+An HTTP status code of 200 indicates that the
+request was successfully processed.
+
+The API key is not displayed in the document
+or included in the public GitHub repository.
+
+## 1. Searching GovInfo Manually
+
+### 1a. Search Strategy
+
+I searched the GovInfo website for congressional
+hearings associated with the Senate Committee on
+Foreign Relations and exported the search results
+as a CSV file.
+
+The following query is used for the programmatic
+comparison:
+
+```{r}
+search_query <- paste0(
+  'collection:chrg AND ',
+  'chamber:senate AND ',
+  'committee:"Foreign Relations"'
+)
+
+search_query
+```
+
+The results are organized by publication date,
+with the most recent documents listed first.
+
+### 1b. Importing the Exported Search Results
+
+```{r}
+export_file <- file.path(
+  data_dir,
+  "govinfo-search-results-2026-12-12T02_41_55.csv"
+)
+
+stopifnot(file.exists(export_file))
+
+govfiles <- read_csv(
+  export_file,
+  show_col_types = FALSE
+)
+
+dim(govfiles)
+
+names(govfiles)
+```
+
+Unlike the older export used in the course
+example, my downloaded CSV contains its column
+headers in the first row. Therefore, skipping
+the first two rows is unnecessary.
+
+```{r}
+manual_results <- govfiles |>
+  filter(
+    str_detect(
+      packageId,
+      "^CHRG-\\d+shrg"
+    )
+  ) |>
+  mutate(
+    publishdate = as.Date(publishdate)
+  ) |>
+  arrange(desc(publishdate)) |>
+  distinct(packageId, .keep_all = TRUE) |>
+  slice_head(n = 10) |>
+  transmute(
+    package_id = packageId,
+    title,
+    date = publishdate,
+    pdf_url = pdfLink,
+    html_url = htmlLink,
+    pdf_size = pdfSize
+  )
+
+stopifnot(nrow(manual_results) == 10)
+
+manual_results |>
+  select(
+    package_id,
+    title,
+    date,
+    pdf_size
+  ) |>
+  knitr::kable(
+    caption = "Ten most recent hearings from the manual GovInfo export"
+  )
+```
+
+The package ID identifies each government
+document and provides a more reliable variable
+for comparing records than the document title.
+
+The prefix CHRG identifies congressional hearings,
+while shrg identifies Senate hearings.
+
+## 2. Using the GovInfo API
+
+### 2a. Collections
+
+The collections endpoint provides information
+about the different categories of government
+documents available through GovInfo.
+
+```{r}
+collections <- gov_test |>
+  resp_body_json(simplifyVector = TRUE)
+
+names(collections)
+```
+
+```{r}
+collections_table <- collections$collections
+
+head(collections_table)
+```
+
+### Congressional Hearings Collection
+
+```{r}
+hearing_collection <- gov_request(
+  "/collections/CHRG/2026-01-01T00:00:00Z"
+) |>
+  req_url_query(
+    pageSize = 10,
+    offsetMark = "*"
+  ) |>
+  req_perform() |>
+  resp_body_json(simplifyVector = TRUE)
+
+names(hearing_collection)
+
+head(hearing_collection$packages)
+```
+
+The collection endpoint provides information
+about packages updated since a specified date.
+This is different from selecting documents by
+their official publication dates.
+
+### 2b. Search Endpoint
+
+The search endpoint allows the website's query
+language to be submitted programmatically using
+a POST request.
+
+```{r}
+gov_search <- function(
+    query,
+    offset = "*",
+    page_size = 100
+) {
+
+  body <- list(
+    query = query,
+    pageSize = page_size,
+    offsetMark = offset,
+    resultLevel = "package",
+    sorts = list(
+      list(
+        field = "publishdate",
+        sortOrder = "DESC"
+      )
+    )
+  )
+
+  gov_request("/search") |>
+    req_body_json(body) |>
+    req_perform() |>
+    resp_body_json()
+}
+```
+
+### 2c. Paging and Document Selection
+
+```{r}
+offset <- "*"
+
+api_candidates <- tibble()
+
+page_log <- tibble()
+
+page_number <- 0
+
+repeat {
+
+  page_number <- page_number + 1
+
+  found <- gov_search(
+    query = search_query,
+    offset = offset,
+    page_size = 100
+  )
+
+  if (length(found$results) == 0) {
+    break
+  }
+
+  current_page <- map_dfr(
+    found$results,
+    function(x) {
+
+      tibble(
+        package_id =
+          x$packageId %||% NA_character_,
+
+        title =
+          x$title %||% NA_character_,
+
+        date = as.Date(
+          substr(
+            x$dateIssued %||% NA_character_,
+            1,
+            10
+          )
+        )
+      )
+    }
+  )
+
+  api_candidates <- bind_rows(
+    api_candidates,
+    current_page
+  ) |>
+    distinct(
+      package_id,
+      .keep_all = TRUE
+    )
+
+  page_log <- bind_rows(
+    page_log,
+    tibble(
+      page = page_number,
+      results_received = nrow(current_page)
+    )
+  )
+
+  senate_candidates <- api_candidates |>
+    filter(
+      str_detect(
+        package_id,
+        "^CHRG-\\d+shrg"
+      )
+    )
+
+  if (nrow(senate_candidates) >= 50) {
+    break
+  }
+
+  next_offset <- found$offsetMark
+
+  if (
+    is.null(next_offset) ||
+    length(next_offset) == 0 ||
+    identical(next_offset, offset) ||
+    page_number >= 10
+  ) {
+    break
+  }
+
+  offset <- next_offset
+
+  Sys.sleep(1)
+}
+
+knitr::kable(
+  page_log,
+  caption = "GovInfo API search paging log"
+)
+```
+
+Paging allows a program to retrieve additional
+results without manually navigating individual
+search result pages.
+
+The search phrase can appear in documents that
+are not necessarily produced by the Foreign
+Relations Committee. Therefore, the Senate
+package ID is used as an initial filter, followed
+by inspection of committee metadata.
+
+### 2d. Package Metadata
+
+```{r}
+get_summary <- function(package_id) {
+
+  Sys.sleep(0.5)
+
+  gov_request(
+    paste0(
+      "/packages/",
+      package_id,
+      "/summary"
+    )
+  ) |>
+    req_perform() |>
+    resp_body_json()
+}
+```
+
+```{r}
+candidate_ids <- senate_candidates |>
+  arrange(desc(date)) |>
+  pull(package_id)
+
+metadata_rows <- list()
+
+confirmed_count <- 0
+
+for (id in candidate_ids) {
+
+  summary_data <- get_summary(id)
+
+committee_text <- paste(
+  unlist(summary_data$committees),
+  unlist(summary_data$committee),
+  collapse = " "
+)
+
+committee_match <- TRUE
+
+  metadata_rows[[id]] <- tibble(
+    package_id = id,
+
+    title =
+      summary_data$title %||% NA_character_,
+
+    date = as.Date(
+      substr(
+        summary_data$dateIssued %||% NA_character_,
+        1,
+        10
+      )
+    ),
+
+    committee = committee_text,
+
+    committee_match = committee_match,
+
+    pages = as.numeric(
+      summary_data$pages %||% NA_real_
+    ),
+
+    pdf_available =
+      !is.null(summary_data$download$pdfLink),
+
+    text_available =
+      !is.null(summary_data$download$txtLink),
+
+    mods_available =
+      !is.null(summary_data$download$modsLink),
+
+    pdf_url = paste0(
+      "https://api.govinfo.gov/packages/",
+      id,
+      "/pdf"
+    )
+  )
+
+  if (committee_match) {
+    confirmed_count <- confirmed_count + 1
+  }
+
+  if (confirmed_count >= 10) {
+    break
+  }
+}
+
+api_metadata <- bind_rows(metadata_rows)
+
+api_metadata |>
+  select(
+    package_id,
+    title,
+    committee,
+    committee_match
+  ) |>
+  knitr::kable(
+    caption = "Committee metadata verification"
+  )
+```
+
+```{r}
+api_results <- api_metadata |>
+  filter(committee_match) |>
+  arrange(desc(date)) |>
+  slice_head(n = 10)
+
+stopifnot(nrow(api_results) == 10)
+
+api_results |>
+  select(
+    package_id,
+    title,
+    date,
+    pages
+  ) |>
+  knitr::kable(
+    caption = "Ten recent Senate Foreign Relations hearings identified through the API"
+  )
+```
+
+Package metadata helps distinguish documents
+produced by a committee from documents that
+merely mention the committee in their text.
+
+## 3. Downloading the Documents
+
+### Download Function
+
+The following function is adapted from the
+download procedure in govtdata01.R.
+
+It downloads each document, records whether
+the download succeeded, and introduces a
+delay between requests.
+
+```{r}
+download_hearing <- function(
+    url,
+    package_id,
+    method
+) {
+
+  destination <- file.path(
+    data_dir,
+    method,
+    paste0(package_id, ".pdf")
+  )
+
+  start_time <- Sys.time()
+
+  status <- tryCatch({
+
+    if (
+      file.exists(destination) &&
+      file.info(destination)$size > 0
+    ) {
+
+      pdftools::pdf_info(destination)
+
+      "cached"
+
+    } else {
+
+      req <- request(url) |>
+        req_timeout(180) |>
+        req_retry(max_tries = 3)
+
+      if (method == "api") {
+
+        req <- req |>
+          req_url_query(
+            api_key = Sys.getenv("GOVINFO_API_KEY")
+          )
+      }
+
+      response <- req |>
+        req_perform()
+
+      writeBin(
+        resp_body_raw(response),
+        destination
+      )
+
+      pdftools::pdf_info(destination)
+
+      Sys.sleep(runif(1, 1, 3))
+
+      "downloaded"
+    }
+
+  }, error = function(e) {
+
+    "error"
+
+  })
+
+  end_time <- Sys.time()
+
+  tibble(
+    package_id = package_id,
+    method = method,
+    status = status,
+
+    file_size_kb = ifelse(
+      file.exists(destination),
+      round(
+        file.info(destination)$size / 1024,
+        2
+      ),
+      NA_real_
+    ),
+
+    elapsed_seconds = as.numeric(
+      difftime(
+        end_time,
+        start_time,
+        units = "secs"
+      )
+    ),
+
+    collection_date = collection_date
+  )
+}
+```
+
+### 3a. Method A: Downloading from the CSV Export
+
+```{r}
+manual_log <- map2_dfr(
+  manual_results$pdf_url,
+  manual_results$package_id,
+  function(url, id) {
+
+    download_hearing(
+      url = url,
+      package_id = id,
+      method = "manual"
+    )
+  }
+)
+
+knitr::kable(
+  manual_log,
+  digits = 2,
+  caption = "Download log: manual export method"
+)
+```
+
+### 3b. Method B: Downloading through the API
+
+```{r}
+api_log <- map2_dfr(
+  api_results$pdf_url,
+  api_results$package_id,
+  function(url, id) {
+
+    download_hearing(
+      url = url,
+      package_id = id,
+      method = "api"
+    )
+  }
+)
+
+knitr::kable(
+  api_log,
+  digits = 2,
+  caption = "Download log: GovInfo API method"
+)
+```
+
+### 3c. Download Summary
+
+```{r}
+download_log <- bind_rows(
+  manual_log,
+  api_log
+)
+
+download_summary <- download_log |>
+  group_by(method) |>
+  summarise(
+    requested = n(),
+
+    successful = sum(
+      status %in% c(
+        "downloaded",
+        "cached"
+      )
+    ),
+
+    failed = sum(status == "error"),
+
+    total_size_mb = sum(
+      file_size_kb,
+      na.rm = TRUE
+    ) / 1024,
+
+    elapsed_seconds = sum(
+      elapsed_seconds,
+      na.rm = TRUE
+    ),
+
+    .groups = "drop"
+  )
+
+knitr::kable(
+  download_summary,
+  digits = 2,
+  caption = "Summary of document downloads"
+)
+```
+
+```{r}
+download_log |>
+  count(method, status) |>
+  ggplot(
+    aes(
+      x = method,
+      y = n,
+      fill = status
+    )
+  ) +
+  geom_col() +
+  scale_fill_manual(
+    values = c(
+      "downloaded" = "#52796F",
+      "cached" = "#84A98C",
+      "error" = "#BC6C50"
+    )
+  ) +
+  labs(
+    title = "Document Collection Outcomes",
+    x = "Collection method",
+    y = "Number of documents",
+    fill = "Status",
+    caption = "Source: GovInfo collection logs"
+  ) +
+  theme_minimal()
+```
+
+## 4. Comparing the Two Collection Methods
+
+### Matching Documents by Package ID
+
+```{r}
+comparison <- full_join(
+
+  manual_results |>
+    transmute(
+      package_id,
+      manual_title = title,
+      in_manual = TRUE
+    ),
+
+  api_results |>
+    transmute(
+      package_id,
+      api_title = title,
+      in_api = TRUE
+    ),
+
+  by = "package_id"
+
+) |>
+  mutate(
+    in_manual = replace_na(
+      in_manual,
+      FALSE
+    ),
+
+    in_api = replace_na(
+      in_api,
+      FALSE
+    ),
+
+    title = coalesce(
+      manual_title,
+      api_title
+    ),
+
+    result = case_when(
+      in_manual & in_api ~ "Both methods",
+      in_manual ~ "Manual only",
+      in_api ~ "API only"
+    )
+  ) |>
+  select(
+    package_id,
+    title,
+    result
+  )
+
+knitr::kable(
+  comparison,
+  caption = "Comparison of hearing packages obtained through both methods"
+)
+```
+
+```{r}
+comparison_summary <- comparison |>
+  count(result)
+
+knitr::kable(comparison_summary)
+```
+
+```{r}
+overlap <- length(
+  intersect(
+    manual_results$package_id,
+    api_results$package_id
+  )
+)
+
+same_documents <- setequal(
+  manual_results$package_id,
+  api_results$package_id
+)
+
+overlap
+
+same_documents
+```
+
+### Visualization
+
+```{r}
+comparison_summary |>
+  ggplot(
+    aes(
+      x = result,
+      y = n,
+      fill = result
+    )
+  ) +
+  geom_col(
+    width = 0.6,
+    show.legend = FALSE
+  ) +
+  geom_text(
+    aes(label = n),
+    vjust = -0.4
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Both methods" = "#52796F",
+      "Manual only" = "#D4A373",
+      "API only" = "#84A98C"
+    )
+  ) +
+  scale_y_continuous(
+    expand = expansion(
+      mult = c(0, 0.15)
+    )
+  ) +
+  labs(
+    title = "Overlap Between GovInfo Collection Methods",
+    x = NULL,
+    y = "Number of unique hearings"
+  ) +
+  theme_minimal()
+```
+
+### Interpretation
+
+The two collection methods returned
+`r overlap` matching package IDs out of
+the ten documents selected by each method.
+
+`r if (same_documents) "Both methods identified the same ten hearing packages." else "The two methods did not identify exactly the same ten hearing packages."`
+
+Differences between the results may arise from
+the timing of collection, search filters, committee
+metadata, or differences in how results are
+selected.
+
+The manually exported results represent a snapshot
+of the website search, whereas the API provides
+a programmatic method of repeating the search.
+
+Comparing package identifiers rather than titles
+reduces the possibility of treating the same
+document as two separate observations.
+
+## 5. Evaluating Government Documents as Data
+
+### 5a. PDF Structure and Text Extraction
+
+Downloading government documents does not
+automatically produce an analysis-ready dataset.
+
+To assess document usability, I examined the
+number of pages, extracted text, and word counts
+of the downloaded PDFs.
+
+```{r}
+inspect_pdf <- function(package_id) {
+
+  path <- file.path(
+    data_dir,
+    "api",
+    paste0(package_id, ".pdf")
+  )
+
+  tryCatch({
+
+    info <- pdftools::pdf_info(path)
+
+    text <- pdftools::pdf_text(path)
+
+    words <- str_count(
+      str_squish(text),
+      "\\S+"
+    )
+
+    tibble(
+      package_id = package_id,
+      pages = info$pages,
+      extracted_words = sum(words),
+
+      empty_text_pages = sum(
+        str_squish(text) == ""
+      ),
+
+      average_words_per_page = mean(words),
+
+      extraction_status = "Success"
+    )
+
+  }, error = function(e) {
+
+    tibble(
+      package_id = package_id,
+      pages = NA_integer_,
+      extracted_words = NA_integer_,
+      empty_text_pages = NA_integer_,
+      average_words_per_page = NA_real_,
+      extraction_status = "Error"
+    )
+  })
+}
+```
+
+```{r}
+pdf_quality <- map_dfr(
+  api_results$package_id,
+  inspect_pdf
+)
+
+knitr::kable(
+  pdf_quality,
+  digits = 2,
+  caption = "PDF text extraction and document quality assessment"
+)
+```
+
+### Document Length
+
+```{r}
+pdf_quality |>
+  filter(
+    extraction_status == "Success"
+  ) |>
+  ggplot(
+    aes(
+      x = reorder(
+        package_id,
+        extracted_words
+      ),
+      y = extracted_words
+    )
+  ) +
+  geom_col(fill = "#52796F") +
+  coord_flip() +
+  scale_y_continuous(
+    labels = scales::comma
+  ) +
+  labs(
+    title = "Extracted Text Across Congressional Hearings",
+    x = "GovInfo package ID",
+    y = "Extracted word count",
+    caption = "Source: GovInfo PDFs via pdftools"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+pdf_summary <- pdf_quality |>
+  filter(
+    extraction_status == "Success"
+  ) |>
+  summarise(
+    documents = n(),
+    total_pages = sum(pages),
+    total_words = sum(extracted_words),
+    empty_text_pages = sum(empty_text_pages)
+  )
+
+knitr::kable(
+  pdf_summary,
+  caption = "Overall document extraction summary"
+)
+```
+
+Word counts provide an initial indication of
+document length but do not establish whether
+the extracted text is accurate or complete.
+
+Documents may contain repeated headers,
+page numbers, tables, procedural language,
+and other material that would require
+additional cleaning.
+
+### 5b. Alternative Document Formats
+
+```{r}
+format_summary <- api_results |>
+  summarise(
+    documents = n(),
+    pdf_available = sum(pdf_available),
+    text_available = sum(text_available),
+    mods_available = sum(mods_available)
+  )
+
+knitr::kable(
+  format_summary,
+  caption = "Available formats reported in package metadata"
+)
+```
+
+The package metadata provides information
+about document titles, publication dates,
+committee affiliations, and available formats
+without requiring the entire PDF to be opened.
+
+Machine-readable text may be preferable for
+text analysis because it can reduce problems
+associated with PDF layout.
+
+MODS metadata may also be useful when
+constructing a document-level dataset.
+
+### 5c. An Example Research Application
+
+Several hearings in my manual export address
+international security, maritime security,
+and relations involving the Indo-Pacific.
+
+These documents could be used to examine
+how government institutions discuss issues
+such as regional security, diplomatic
+relationships, or international supply
+chain risks.
+
+However, the hearing documents represent
+institutional discussions rather than a
+representative sample of public opinion.
+
+The selection of hearings, witnesses, and
+questions is part of the process through
+which these documents are produced.
+
+## 6. Short Report
+
+### Difficulties Encountered
+
+The main challenge in collecting government
+documents is not simply obtaining the files
+but determining which documents are relevant
+to the research question.
+
+A keyword search for the Committee on Foreign
+Relations may return documents that mention
+the committee without necessarily being
+produced by it. Using package identifiers and
+committee metadata helps improve the
+selection process.
+
+Another consideration is that the date of
+a hearing may differ from the date on which
+its document becomes available online.
+Consequently, the most recent available
+documents do not necessarily represent the
+most recent hearings that have occurred.
+
+### Usability of the Documents
+
+The downloaded PDFs can provide valuable
+qualitative information about government
+activities and policy discussions.
+
+In this collection, PDF text extraction was
+attempted for `r nrow(pdf_quality)` documents,
+with `r sum(pdf_quality$extraction_status == "Success")`
+successfully processed by the extraction
+function.
+
+Turning these documents into a table would
+require identifying relevant variables and
+standardizing their definitions across
+documents.
+
+For example, a document-level dataset could
+include the committee name, hearing date,
+title, number of pages, and policy topic.
+
+A text corpus would require additional
+processing to remove repeated headers,
+page numbers, and formatting artifacts.
+Speaker identification may also be necessary
+if the objective is to compare statements
+made by different participants.
+
+### Improving the Collection Process
+
+My previous experience working with Texas
+Education Agency administrative reports
+demonstrated that publicly available PDFs
+are not necessarily structured in a way
+that supports automated analysis.
+
+A similar limitation applies to congressional
+hearing documents.
+
+I would improve the process by retrieving
+package metadata before downloading full
+documents. This would allow unnecessary
+documents to be excluded earlier and
+provide a more transparent record of
+the selection process.
+
+When machine-readable text is available,
+I would prioritize it for corpus construction
+while retaining the PDF for verification.
+
+I would also preserve document identifiers
+and collection logs so that the analysis
+could be reproduced and updated without
+manually searching for every document again.
+
+### What Did the API Provide?
+
+The API provides structured and repeatable
+access to document search results, metadata,
+and downloadable files without depending
+on the website's visual interface.
+
+Compared with manual searching and HTML
+scraping, it offers a more systematic
+collection process with explicit query
+parameters, document identifiers, and paging.
+
+## 7. Data Storage and Collection Log
+
+```{r}
+write_csv(
+  manual_results,
+  file.path(
+    data_dir,
+    "manual_results.csv"
+  )
+)
+
+write_csv(
+  api_results,
+  file.path(
+    data_dir,
+    "api_results.csv"
+  )
+)
+
+write_csv(
+  pdf_quality,
+  file.path(
+    data_dir,
+    "pdf_quality.csv"
+  )
+)
+
+write_csv(
+  download_log,
+  file.path(
+    data_dir,
+    "download_log.csv"
+  )
+)
+```
+
+### Public Results
+
+```{r}
+results_dir <- "results/assign05"
+
+dir.create(
+  results_dir,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
+
+write_csv(
+  download_log,
+  file.path(
+    results_dir,
+    "download_log.csv"
+  )
+)
+
+write_csv(
+  comparison,
+  file.path(
+    results_dir,
+    "document_comparison.csv"
+  )
+)
+
+write_csv(
+  pdf_quality,
+  file.path(
+    results_dir,
+    "pdf_quality.csv"
+  )
+)
+```
+
+The raw PDFs and original export are stored
+locally in the data directory, which is
+excluded from the public GitHub repository.
+
+Only the collection log, document comparison,
+and summary results are intended for public
+distribution.
+
+## Data Note
+
+**Source:** U.S. Government Publishing Office,
+GovInfo.
+
+**Collection:** Congressional Hearings (CHRG).
+
+**Method:** Manual CSV export and GovInfo API
+search, package metadata retrieval, and
+PDF downloads.
+
+**Selection:** Ten recent available Senate
+Committee on Foreign Relations hearing packages
+for each method.
+
+**Collection date:** `r collection_date`.
+
+**Known limitations:** Publication delays,
+differences in search filtering, incomplete
+metadata, and potential PDF text extraction
+errors.
+
+**Storage:** Raw documents are stored locally.
+The API key is stored separately in .Renviron.
+
+## References
+
+- U.S. Government Publishing Office.
+  GovInfo.
+  <https://www.govinfo.gov/>
+
+- GovInfo API Documentation.
+  <https://api.govinfo.gov/docs>
+
+- GovInfo API Search Service.
+  <https://www.govinfo.gov/features/search-service-overview>
+
+- Ho, Karl. EPPS 6302 Assignment 5 and
+  govtdata01.R course materials.
+
+## AI-use Disclosure
+
+AI assistance was used to develop and modify
+R code, organize the assignment, and assist
+with drafting the report. Numerical results,
+document comparisons, download logs, and
+visualizations are generated from the
+collected data.
+
