@@ -27,5 +27,4 @@ understanding teacher staffing shortages.
 
 ### Project Materials
 
-- [Research Paper](projects/teacher_staffing_paper.pdf)
-- [Project Presentation](projects/teacher_staffing_presentation.pdf)
+- [Research Paper (PDF)](https://divyagutti3.github.io/Camacho_Final_Report.pdf)
