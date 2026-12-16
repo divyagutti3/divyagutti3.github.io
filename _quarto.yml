@@ -17,7 +17,7 @@ website:
         text: Teaching
       - href: cv.qmd
         text: CV
-      - text: Assignments
+      - text: Data Methods
         menu:
           - href: assignment01.qmd
             text: Assignment 1
