@@ -1,10 +1,12 @@
 ---
-title: "Divya Gutti"
+title: "Gutti, Divya Sri"
 image: profile.jpg
+page-layout: full
+toc: false
 about:
-  template: jolla
-  image-shape: round
-  image-width: 10em
+  template: trestles
+  image-shape: rectangle
+  image-width: 17em
   links:
     - icon: envelope
       text: Email
@@ -14,4 +16,23 @@ about:
       href: https://github.com/divyagutti3
 ---
 
-I am a graduate student at The University of Texas at Dallas, with an academic background in Business Analytics and Supply Chain Management. I am interested in interdisciplinary research that brings together statistical, computational, and spatial methods, with a particular interest in geographic information systems (GIS) and their applications across social and economic systems.
+I am a graduate student at The University of Texas at Dallas with an academic foundation in data analytics and operations research, complemented by professional experience across multiple industries.
+
+My academic interests center on the integration of statistical modeling, computational methods, and geospatial intelligence to analyze complex systems and their spatial and temporal dynamics.
+
+## Education
+
+**The University of Texas at Dallas**
+
+- Graduate Studies — School of Economic, Political and Policy Sciences
+- Undergraduate Double Major — Naveen Jindal School of Management
+  - Business Analytics & Artificial Intelligence
+  - Operations Management
+
+## Research Interests
+- Operations Research and Systems Optimization
+- Spatial Data Science and Spatiotemporal Modeling
+- Machine Learning and Predictive Analytics
+- Network Science and Complex Systems
+- Computational Social Science
+- Transportation and Supply Chain Analytics

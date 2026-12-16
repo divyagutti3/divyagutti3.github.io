@@ -2,8 +2,22 @@
   {
     "objectID": "index.html",
     "href": "index.html",
-    "title": "Divya Gutti",
+    "title": "Gutti, Divya Sri",
     "section": "",
-    "text": "I am a graduate student at The University of Texas at Dallas, with an academic background in Business Analytics and Supply Chain Management. I am interested in interdisciplinary research that brings together statistical, computational, and spatial methods, with a particular interest in geographic information systems (GIS) and their applications across social and economic systems."
+    "text": "I am a graduate student at The University of Texas at Dallas with an academic foundation in data analytics and operations research, complemented by professional experience across multiple industries.\nMy academic interests center on the integration of statistical modeling, computational methods, and geospatial intelligence to analyze complex systems and their spatial and temporal dynamics."
+  },
+  {
+    "objectID": "index.html#education",
+    "href": "index.html#education",
+    "title": "Gutti, Divya Sri",
+    "section": "Education",
+    "text": "Education\nThe University of Texas at Dallas\n\nGraduate Studies — School of Economic, Political and Policy Sciences\nUndergraduate Double Major — Naveen Jindal School of Management\n\nBusiness Analytics & Artificial Intelligence\nOperations Management"
+  },
+  {
+    "objectID": "index.html#research-interests",
+    "href": "index.html#research-interests",
+    "title": "Gutti, Divya Sri",
+    "section": "Research Interests",
+    "text": "Research Interests\n\nOperations Research and Systems Optimization\nSpatial Data Science and Spatiotemporal Modeling\nMachine Learning and Predictive Analytics\nNetwork Science and Complex Systems\nComputational Social Science\nTransportation and Supply Chain Analytics"
   }
 ]

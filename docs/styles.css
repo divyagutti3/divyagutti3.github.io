@@ -1,1 +1,199 @@
-/* css styles */
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap');
+
+body {
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  background-color: #fcfaf8;
+  color: #343238;
+  line-height: 1.7;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-weight: 600;
+  color: #343238;
+}
+
+/* Navigation */
+
+#quarto-header .navbar {
+  background-color: #f3e4e3 !important;
+  border-bottom: 1px solid #e5d5d4;
+  --bs-navbar-color: #343238;
+  --bs-navbar-brand-color: #343238;
+  --bs-navbar-active-color: #8d5965;
+  --bs-navbar-hover-color: #8d5965;
+}
+
+.navbar .nav-link.active {
+  color: #8d5965 !important;
+}
+
+/* Homepage layout */
+
+.quarto-about-trestles {
+  padding-top: 3rem;
+}
+
+.quarto-about-trestles .about-image {
+  width: 17em !important;
+  height: auto !important;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: center;
+  max-width: 100%;
+  border-radius: 8px !important;
+}
+
+.quarto-about-trestles .about-entity {
+  border-right-color: #e5d5d4;
+}
+
+.quarto-about-trestles h2 {
+  color: #8d5965;
+  font-weight: 600;
+}
+
+/* Links and buttons */
+
+a {
+  color: #8d5965;
+}
+
+a:hover {
+  color: #718477;
+}
+
+.about-link {
+  border-color: #8d5965 !important;
+  color: #8d5965 !important;
+}
+
+.about-link:hover {
+  background-color: #8d5965 !important;
+  color: white !important;
+}
+/* Wider homepage layout */
+
+.quarto-about-trestles {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem;
+  box-sizing: border-box;
+  align-items: flex-start;
+}
+
+/* Consistent typography */
+
+.quarto-about-trestles .about-contents,
+.quarto-about-trestles .about-contents p,
+.quarto-about-trestles .about-contents li {
+  font-family: "Source Sans 3", system-ui, sans-serif !important;
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+/* More compact sections */
+
+.quarto-about-trestles h2 {
+  font-size: 1.45rem;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.quarto-about-trestles p {
+  margin-bottom: 0.8rem;
+}
+
+.quarto-about-trestles li {
+  margin-bottom: 0.15rem;
+}
+
+.quarto-about-trestles h1 {
+  font-size: 1.9rem;
+}
+
+/* Desktop layout */
+
+@media (min-width: 992px) {
+
+  .quarto-about-trestles {
+    display: flex;
+    gap: 2.5rem;
+  }
+
+  .quarto-about-trestles .about-entity {
+    flex: 0 0 290px;
+    width: 290px;
+    padding-right: 0;
+    border-right: none;
+  }
+
+  .quarto-about-trestles .about-contents {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    padding-left: 2.5rem;
+    border-left: 1px solid #e5d5d4;
+  }
+}
+/* Website color palette */
+
+body {
+  background-color: #f7fafc;
+  color: #303943;
+}
+
+/* Navigation */
+
+#quarto-header .navbar {
+  background-color: #dcecf7 !important;
+  border-bottom: 1px solid #c4dbea;
+  --bs-navbar-color: #39576f;
+  --bs-navbar-brand-color: #39576f;
+  --bs-navbar-active-color: #254b70;
+  --bs-navbar-hover-color: #254b70;
+}
+
+.navbar .nav-link.active {
+  color: #254b70 !important;
+}
+
+/* Headings */
+
+h1, h2, h3, h4 {
+  color: #39576f;
+}
+
+.quarto-about-trestles h2 {
+  color: #39576f;
+}
+
+/* Layout divider */
+
+.quarto-about-trestles .about-contents {
+  border-left-color: #c4dbea;
+}
+
+/* Links */
+
+a {
+  color: #395f85;
+}
+
+a:hover {
+  color: #254b70;
+}
+
+/* Contact buttons */
+
+.about-link {
+  border-color: #7fa6c4 !important;
+  color: #39576f !important;
+}
+
+.about-link:hover {
+  background-color: #dcecf7 !important;
+  color: #254b70 !important;
+}
