@@ -4,7 +4,7 @@ project:
 
 website:
   title: "Divya Gutti"
-  description: "Social Data Analytics and Research"
+  description: "Academic and Professional Portfolio"
   navbar:
     left:
       - href: index.qmd
@@ -13,10 +13,8 @@ website:
         text: Research
       - href: projects.qmd
         text: Projects
-      - href: teaching.qmd
-        text: Teaching
-      - href: cv.qmd
-        text: CV
+      - href: gis.qmd
+        text: GIS Portfolio
       - text: Data Methods
         menu:
           - href: assignment01.qmd
@@ -35,6 +33,12 @@ website:
             text: Assignment 7
           - href: assign_linkage.qmd
             text: Assignment 8
+      - href: teaching.qmd
+        text: Teaching
+      - href: achievements.qmd
+        text: "Honors & Awards"
+      - href: cv.qmd
+        text: CV
     right:
       - icon: github
         href: https://github.com/divyagutti3

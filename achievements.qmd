@@ -1,0 +1,37 @@
+---
+title: "Honors & Awards"
+toc: false
+---
+
+## Academic Honors
+
+- Cum Laude — The University of Texas at Dallas, 2026
+
+## Scholarships
+
+| Scholarship | Academic Year |
+|---|---|
+| Goswami Endowed Scholarship | 2025–2026 |
+| Skip Moore Leadership and Service Scholarship | 2024–2025 |
+| Comet Transfer Scholarship | 2023–2026 |
+
+## Competitive Achievements
+
+**Future Business Leaders of America (FBLA) — Collegiate Division**
+
+| Competition | Recognition | Year |
+|---|---|---|
+| Retail Management | National Top 10 | 2026 |
+| Foundations of Entrepreneurship | National Top 10 | 2025 |
+| Retail Management | Texas State Champion | 2026 |
+| Supply Chain Management | Texas State Champion | 2026 |
+| Entrepreneurship | Texas State Champion | 2025 |
+| Cybersecurity | Texas State — Third Place | 2025 |
+
+## Technical Skills
+
+- **Programming:** Python, R, SQL, Java
+- **Statistical Analysis:** Regression Analysis, Predictive Analytics, Demand Forecasting
+- **Data Visualization:** Power BI, Tableau, R
+- **Operations & Enterprise Systems:** Supply Chain Management, ERP, Oracle PeopleSoft
+- **Research Tools:** Git, GitHub, Quarto, YAML

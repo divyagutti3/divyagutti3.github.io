@@ -1,0 +1,8 @@
+---
+title: "GIS Portfolio"
+toc: false
+---
+
+My interests in geospatial technologies include spatial data analysis, cartography, geospatial modeling, and their applications in transportation, logistics, and complex systems.
+
+This portfolio will feature selected maps, spatial analyses, and projects developed using ArcGIS and other geospatial tools.
